@@ -127,15 +127,17 @@ Trade-off: the defaults live in code. They describe a local demo application and
 
 **Status:** accepted
 
-Rolnopol writes users and money to disk with a one-second debounce, and a request that writes does not answer until that write is done. On an idle container a write takes one to four seconds, and longer when parallel tests write at the same time. Other delays, such as the two-second pause before the registration page redirects, are just as uneven in a real deployment.
+Rolnopol writes users and money to disk with a one-second debounce, and a request that writes does not answer until that write is done. On an idle container a write takes one to four seconds. Under parallel load, writes to money take much longer, because every one of them, for every user, waits in a single queue in the application: a transfer holds that queue for three to four seconds. With the API tests repeated five times, the slowest write to money took 12.9 seconds on four workers and 22 seconds on eight; the whole run took the same time on both, so extra workers do not speed up tests that move money. Other delays, such as the two-second pause before the registration page redirects, are just as uneven in a real deployment.
 
-The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 10 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
+The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 20 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
 
 The Playwright configuration derives its time limits from the same value: the assertion timeout is the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises both.
 
-Ten seconds is more than twice the slowest write measured (a transfer, four seconds) and short enough that a real failure is still reported quickly. A parallel run of the whole suite checks that margin.
+The same ceiling caps every API request the suite makes, instead of Playwright's fixed 30 seconds. A write waiting in the queue is not stuck, and one setting should decide how long the backend may take; a request that runs out of time says so and names the setting.
 
-Polling an endpoint costs requests: a check every 100 ms for ten seconds is up to 100 requests, the rate limiter's entire budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
+Twenty seconds covers the slowest write measured on four workers, the load the suite's stability check uses (`--repeat-each=5 --workers=4`), with room to spare, and still reports a real failure within half a minute. It was ten seconds at first, sized on writes measured one at a time; a browser check that waits for a write to money would have failed under parallel load. More workers need a higher ceiling: `npm test -- --max-backend-poll-time 30000` for eight.
+
+Polling an endpoint costs requests: a check every 100 ms for twenty seconds is up to 200 requests, twice the rate limiter's budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
 
 The API tests do not poll at all. Rolnopol answers a write only after it is stored, and reads come from memory, so a read that follows the response already sees the change. Repeated parallel runs confirmed it: every balance read right after a transfer was already up to date.
 

@@ -65,11 +65,7 @@ export abstract class ApiClient {
     try {
       response = await this.request.fetch(path, { method, data: options.data, headers });
     } catch (cause) {
-      throw new ApiError(
-        `the application could not be reached (${connectionFailure(cause)}).`,
-        { method, url: path },
-        { cause },
-      );
+      throw new ApiError(describeFailure(cause), { method, url: path }, { cause });
     }
 
     return {
@@ -154,14 +150,24 @@ function readSuccess<Data extends z.ZodType>(
   return { data: data.data, message: envelope.data.message };
 }
 
-/** Playwright reports a failed connection as "apiRequestContext.fetch: <reason>", then a call log. */
-function connectionFailure(error: unknown): string {
+/** Why no response arrived: the request timed out, or the connection failed. */
+function describeFailure(error: unknown): string {
   if (!(error instanceof Error)) {
-    return String(error);
+    return `the application could not be reached (${String(error)}).`;
   }
-  const reason = error.message.split('\nCall log:')[0] ?? error.message;
-  return reason
+  // Playwright's message is "apiRequestContext.fetch: <reason>", followed by a call log.
+  const reason = (error.message.split('\nCall log:')[0] ?? error.message)
     .replace(/^apiRequestContext\.\w+: /, '')
     .trim()
+    .replace(/\.$/, '')
     .replaceAll('\n', '; ');
+
+  if (error.name === 'TimeoutError') {
+    return (
+      `the application did not answer in time (${reason}). ` +
+      'The limit is MAX_BACKEND_POLL_TIME_MS; under parallel load, writes to money wait in a queue ' +
+      '(docs/DECISIONS.md, decision 11).'
+    );
+  }
+  return `the application could not be reached (${reason}).`;
 }

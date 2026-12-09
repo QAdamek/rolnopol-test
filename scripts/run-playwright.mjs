@@ -11,7 +11,7 @@ import process from 'node:process';
 const FLAGS = new Map([
   ['--base-url', { variable: 'BASE_URL', example: 'http://localhost:3000' }],
   ['--port', { variable: 'APP_PORT', example: '3100' }],
-  ['--max-backend-poll-time', { variable: 'MAX_BACKEND_POLL_TIME_MS', example: '20000' }],
+  ['--max-backend-poll-time', { variable: 'MAX_BACKEND_POLL_TIME_MS', example: '30000' }],
 ]);
 
 const HELP = `Options added by this project (docs/DECISIONS.md, decision 18):

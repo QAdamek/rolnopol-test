@@ -76,7 +76,7 @@ Rules that keep the layers separate:
 - TypeScript in `strict` mode. No `any`, no non-null assertions, no `@ts-ignore`.
 - Locators, in order of preference: role, label and text locators; `getByTestId` where the application provides a `data-testid`; CSS as a last resort, and only inside a page object.
 - Web-first assertions only. No `waitForTimeout`, no manual sleeps, no `networkidle`, no `force: true` without a comment that explains why it is needed.
-- Anything that depends on the backend's timing is polled, never waited for: a web-first assertion, or `expect.poll` with a 100 ms interval outside the page. Both are capped by `MAX_BACKEND_POLL_TIME_MS` from the config (10 s by default). No fixed pauses anywhere, fixtures and helpers included.
+- Anything that depends on the backend's timing is polled, never waited for: a web-first assertion, or `expect.poll` with a 100 ms interval outside the page. Both are capped by `MAX_BACKEND_POLL_TIME_MS` from the config (20 s by default), which also caps every API request. No fixed pauses anywhere, fixtures and helpers included.
 - Every promise is awaited. The linter enforces this.
 - No `test.only`. No `test.skip` or `test.fixme` without a reason in the annotation.
 - Use what Playwright already provides before adding a dependency. Pin exact versions, commit the lockfile, and justify each new dependency in `docs/DECISIONS.md`.
@@ -123,7 +123,7 @@ Verified facts and open questions are in `.private/APP_NOTES.md`. The ones that 
 - Rolnopol runs in Docker from a pinned, amd64-only image (`docs/DECISIONS.md`, decision 2) and keeps its data in JSON files inside the container. It listens on port 3000 inside the container; the host port is configurable (`APP_PORT`, default 3000), because 3000 is often taken on a developer machine.
 - The address, the port and `MAX_BACKEND_POLL_TIME_MS` can be overridden for a single test run from the command line, not only through environment variables.
 - The API rate limiter allows 100 requests per 30 seconds per IP, which a parallel run exceeds quickly. The framework must deal with this on purpose, not by lowering the worker count.
-- Writes to users and money take one to four seconds; reads are instant. See decision 11 for how the suite waits.
+- Writes to users and money take one to four seconds; reads are instant and already see the last write. Every write to money, for every user, waits in one queue in the application, so under parallel load a single write can take over ten seconds. See decision 11 for how the suite waits.
 - The server keeps one active token per user: a new login revokes the previous token. Within a test, the API client and the browser share one token, and nothing logs the same user in twice unless that is the behaviour under test.
 - Deleting a user frees its ID, and the next registration inherits the deleted user's financial account. That is why tests never delete users (decision 5).
 - `POST /api/debug/database/restore-base` resets every user's data at once. It belongs in global setup at most.

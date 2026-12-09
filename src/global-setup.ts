@@ -1,8 +1,8 @@
 import { expect, request } from '@playwright/test';
 import { ApiError } from './api/api-error';
 import { ApplicationClient } from './api/application-client';
-import { syntheticTrafficHeaders } from './api/synthetic-traffic';
 import { config } from './config';
+import { newApiContext } from './fixtures/api-context';
 
 /** Feature flags the suite depends on, with the value it needs and the reason. */
 const REQUIRED_FEATURE_FLAGS = {
@@ -36,10 +36,7 @@ class ApplicationNotReadyError extends Error {
  * for and is in the state the suite expects. Each failure says what to do about it.
  */
 export default async function globalSetup(): Promise<void> {
-  const context = await request.newContext({
-    baseURL: config.baseUrl,
-    extraHTTPHeaders: syntheticTrafficHeaders(config.syntheticToken),
-  });
+  const context = await newApiContext(request);
 
   try {
     const app = new ApplicationClient(context);

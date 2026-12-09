@@ -32,7 +32,7 @@ const environmentSchema = z.object({
     .string()
     .regex(/^\d+\.\d+\.\d+$/)
     .default('1.126.0'),
-  MAX_BACKEND_POLL_TIME_MS: z.coerce.number().int().min(1000).max(300_000).default(10_000),
+  MAX_BACKEND_POLL_TIME_MS: z.coerce.number().int().min(1000).max(300_000).default(20_000),
   RESET_DATABASE: z.stringbool().default(false),
   BROWSERS: z
     .string()
