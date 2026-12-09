@@ -137,6 +137,8 @@ Ten seconds is more than twice the slowest write measured (a transfer, four seco
 
 Polling an endpoint costs requests: a check every 100 ms for ten seconds is up to 100 requests, the rate limiter's entire budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
 
+The API tests do not poll at all. Rolnopol answers a write only after it is stored, and reads come from memory, so a read that follows the response already sees the change. Repeated parallel runs confirmed it: every balance read right after a transfer was already up to date.
+
 Trade-off: a behaviour that is really broken takes the full ceiling to fail instead of failing at once.
 
 ## 12. Node 26 for development, every maintained LTS line accepted
