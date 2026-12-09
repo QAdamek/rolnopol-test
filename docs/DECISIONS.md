@@ -206,6 +206,8 @@ A Playwright setup project was the alternative. It would appear in the report wi
 
 With `RESET_DATABASE=true`, global setup first restores Rolnopol's base data. The application answers that call before the restored state takes effect: the feature flags apply a moment later, and the Chaos Engine keeps its old mode for up to ten seconds because restoring the data does not clear its cache. Global setup therefore also resets the Chaos Engine directly and polls until the synthetic token is recognised again (decision 11).
 
+A failed check prints only its message: what is wrong, what to do, and the technical detail that settles it, such as the status and body the health check returned. The error carries no stack trace and no cause on purpose. Playwright prints both, and in the first version a failed check came out as a code frame from the framework, a stack trace and the same failure told two more times through its causes, with the useful sentence at the top easy to miss. An unexpected error in global setup, a bug rather than a failed check, keeps its stack trace.
+
 Trade-off: global setup has no trace in the report. Its messages have to carry everything a reader needs, which is why each one names the cause and the fix.
 
 ## 18. Options of `npm test` change the configuration for one run

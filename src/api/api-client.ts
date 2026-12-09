@@ -41,7 +41,11 @@ export abstract class ApiClient {
         headers: options.headers ? { ...options.headers } : undefined,
       });
     } catch (cause) {
-      throw new ApiError('the application could not be reached.', { method, url: path }, { cause });
+      throw new ApiError(
+        `the application could not be reached (${connectionFailure(cause)}).`,
+        { method, url: path },
+        { cause },
+      );
     }
 
     return {
@@ -91,4 +95,16 @@ export abstract class ApiClient {
     }
     return data.data;
   }
+}
+
+/** Playwright reports a failed connection as "apiRequestContext.fetch: <reason>", then a call log. */
+function connectionFailure(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+  const reason = error.message.split('\nCall log:')[0] ?? error.message;
+  return reason
+    .replace(/^apiRequestContext\.\w+: /, '')
+    .trim()
+    .replaceAll('\n', '; ');
 }
