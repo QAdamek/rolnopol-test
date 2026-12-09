@@ -16,11 +16,19 @@ Trade-off: the API tests depend on a browser-testing framework they do not stric
 
 ## 2. The application under test runs in Docker, pinned to an exact image
 
-**Status:** to confirm (tag or digest, and supported CPU architectures)
+**Status:** accepted
 
 Rolnopol is started with Docker Compose from a pinned image. A reviewer needs Docker and Node, nothing else, and gets the same application version that the tests were written against. The CI pipeline starts it the same way.
 
-If the registry offers no version tag to pin, the image is pinned by digest.
+The image reference carries both the version tag and the digest:
+
+```
+jaktestowac/rolnopol:1.126.0@sha256:e496a86a035e5c68d081cdec92f1518e197c2ab62853abbfdf1128d46c42747e
+```
+
+The tag tells a reader which version this is. The digest is what Docker actually resolves, so a tag that is pushed again later cannot change the application under the suite. Version 1.126.0 was the newest published image when the suite was written, and `latest` pointed to the same digest.
+
+The image is published for `linux/amd64` only. Compose requests that platform explicitly, so on an Apple Silicon Mac Docker runs it under emulation instead of failing to find an arm64 variant. It starts more slowly there but behaves the same.
 
 Trade-off: upgrading the application is a deliberate step, a one-line change followed by a test run. That is the point of pinning.
 
@@ -54,11 +62,15 @@ Trade-off: each test pays for a few extra API calls. In return any test can run 
 
 ## 6. Rate limiting is handled explicitly
 
-**Status:** to confirm (mechanism)
+**Status:** to confirm (the mechanism is verified; still to be proven by a parallel run, including the requests the browser makes)
 
 Rolnopol limits most API endpoints to 100 requests per 30 seconds per IP. A parallel run exceeds that quickly. Lowering the number of workers would hide the problem and slow the suite down.
 
-The application has a mechanism meant for automated checks: requests carrying a configured synthetic-monitoring token skip the general limiter. The suite uses it, and the global setup verifies that the token is recognised before any test runs.
+The application has a mechanism meant for automated checks. When the container is started with `SYNTHETIC_TOKEN` and a request carries the same value in the `X-Synthetic-Token` header, the general API limiters skip that request, and the response confirms it with `X-Synthetic-Verified: true`. A wrong token is not an error: the request is simply counted like any other, so a misconfiguration would only show up later as random 429 responses. That is why global setup checks for the confirmation header before any test runs. The check also covers the `syntheticMonitoringEnabled` feature flag, which has to be on for the token to count.
+
+Registration and login keep their own limit of 1000 requests per 30 seconds even for verified traffic, far above what the suite sends.
+
+Starting the container with `NODE_ENV=test` would also lift the limits, but it changes how the application starts: it restores the database at boot and ignores the feature-flag file. The suite would then test a mode that no user meets.
 
 Trade-off: the tests do not exercise the rate limiter. A dedicated test would be the right place for that.
 
