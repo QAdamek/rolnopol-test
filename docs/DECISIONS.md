@@ -197,7 +197,7 @@ Trade-off: a defect that only one engine shows is found only when someone asks f
 
 Before the first test, global setup confirms that the address answers like Rolnopol, that the version is the one the suite was written against, that the synthetic token is recognised, that the feature flags the tests depend on have the values they need, and that the Chaos Engine is off. Each failure stops the run with one message that says what is wrong and how to fix it. Without these checks, a wrong port or a forgotten Chaos Engine setting would surface as dozens of unrelated test failures.
 
-A Playwright setup project was the alternative. It would appear in the report with a trace, but it is a test like any other and can be filtered out with `--grep`; global setup runs on every invocation, whatever is selected.
+A Playwright setup project was the alternative. It would appear in the report with a trace, and filters such as `--grep` do not skip it. But it is reported as a test: a broken environment would show up as one failed test with every other test skipped, and the report would count a test that checks nothing about the application's behaviour. Global setup keeps the precondition out of the results and stops the run before the first test, with the reason.
 
 With `RESET_DATABASE=true`, global setup first restores Rolnopol's base data. The application answers that call before the restored state takes effect: the feature flags apply a moment later, and the Chaos Engine keeps its old mode for up to ten seconds because restoring the data does not clear its cache. Global setup therefore also resets the Chaos Engine directly and polls until the synthetic token is recognised again (decision 11).
 
