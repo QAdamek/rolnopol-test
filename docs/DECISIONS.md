@@ -131,7 +131,7 @@ Rolnopol writes users and money to disk with a one-second debounce, and a reques
 
 The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 20 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
 
-The Playwright configuration derives its time limits from the same value: the assertion timeout is the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises both.
+The Playwright configuration derives its time limits from the same value: the assertion timeout, a single click and a single page load are each limited by the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises them all. Without a limit of its own, a click on an element that never appears would only fail when the whole test ran out of time, two minutes later, with a less precise message.
 
 The same ceiling caps every API request the suite makes, instead of Playwright's fixed 30 seconds. A write waiting in the queue is not stuck, and one setting should decide how long the backend may take; a request that runs out of time says so and names the setting.
 

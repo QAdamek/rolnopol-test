@@ -29,6 +29,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: config.baseUrl,
+    // A click or a page load that cannot finish within the ceiling fails on its own, with its
+    // own message, instead of running into the test timeout.
+    actionTimeout: config.maxBackendPollTimeMs,
+    navigationTimeout: config.maxBackendPollTimeMs,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
