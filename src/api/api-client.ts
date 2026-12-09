@@ -1,7 +1,7 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { z } from 'zod';
 import { ApiError } from './api-error';
-import { successEnvelopeSchema } from './schemas/envelope';
+import { errorEnvelopeSchema, successEnvelopeSchema } from './schemas/envelope';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -21,25 +21,49 @@ export interface RawResponse {
 }
 
 /**
+ * The outcome of a call whose refusal is a legitimate answer, typically the behaviour under test.
+ * Either way the body has been checked against the contract, and the raw response stays at hand
+ * for failure messages.
+ */
+export type ApiResult<Data> =
+  | {
+      readonly ok: true;
+      readonly status: number;
+      readonly data: Data;
+      readonly message: string | undefined;
+      readonly response: RawResponse;
+    }
+  | {
+      readonly ok: false;
+      readonly status: number;
+      readonly error: string;
+      readonly response: RawResponse;
+    };
+
+/**
  * Base for the domain clients: a thin, typed layer over Playwright's APIRequestContext.
  * It never asserts. Calls that must succeed throw an ApiError that names the request,
  * the status and the body, so a failed setup step explains itself.
  */
 export abstract class ApiClient {
-  constructor(private readonly request: APIRequestContext) {}
+  /** @param token the user's session token; without one the calls are anonymous. */
+  constructor(
+    private readonly request: APIRequestContext,
+    private readonly token?: string,
+  ) {}
 
   protected async send(
     method: HttpMethod,
     path: string,
     options: RequestOptions = {},
   ): Promise<RawResponse> {
+    const headers = {
+      ...(this.token === undefined ? {} : { Authorization: `Bearer ${this.token}` }),
+      ...options.headers,
+    };
     let response: APIResponse;
     try {
-      response = await this.request.fetch(path, {
-        method,
-        data: options.data,
-        headers: options.headers ? { ...options.headers } : undefined,
-      });
+      response = await this.request.fetch(path, { method, data: options.data, headers });
     } catch (cause) {
       throw new ApiError(
         `the application could not be reached (${connectionFailure(cause)}).`,
@@ -66,35 +90,68 @@ export abstract class ApiClient {
     options: RequestOptions = {},
   ): Promise<z.output<Data>> {
     const response = await this.send(method, path, options);
-
-    if (response.status < 200 || response.status >= 300) {
+    if (!isSuccessful(response)) {
       throw new ApiError('expected a successful response.', response);
     }
+    return readSuccess(response, dataSchema).data;
+  }
 
-    let json: unknown;
-    try {
-      json = JSON.parse(response.body);
-    } catch {
-      throw new ApiError('expected a JSON body.', response);
+  /** For calls that may be refused: returns the data or the application's reason for refusing. */
+  protected async sendForResult<Data extends z.ZodType>(
+    method: HttpMethod,
+    path: string,
+    dataSchema: Data,
+    options: RequestOptions = {},
+  ): Promise<ApiResult<z.output<Data>>> {
+    const response = await this.send(method, path, options);
+    if (isSuccessful(response)) {
+      const { data, message } = readSuccess(response, dataSchema);
+      return { ok: true, status: response.status, data, message, response };
     }
 
-    const envelope = successEnvelopeSchema.safeParse(json);
+    const envelope = errorEnvelopeSchema.safeParse(readJson(response));
     if (!envelope.success) {
       throw new ApiError(
-        `the body is not a success envelope:\n${z.prettifyError(envelope.error)}`,
+        `the error response is not an error envelope:\n${z.prettifyError(envelope.error)}`,
         response,
       );
     }
-
-    const data = dataSchema.safeParse(envelope.data.data);
-    if (!data.success) {
-      throw new ApiError(
-        `the data in the body does not have the expected shape:\n${z.prettifyError(data.error)}`,
-        response,
-      );
-    }
-    return data.data;
+    return { ok: false, status: response.status, error: envelope.data.error, response };
   }
+}
+
+function isSuccessful(response: RawResponse): boolean {
+  return response.status >= 200 && response.status < 300;
+}
+
+function readJson(response: RawResponse): unknown {
+  try {
+    return JSON.parse(response.body);
+  } catch {
+    throw new ApiError('expected a JSON body.', response);
+  }
+}
+
+function readSuccess<Data extends z.ZodType>(
+  response: RawResponse,
+  dataSchema: Data,
+): { data: z.output<Data>; message: string | undefined } {
+  const envelope = successEnvelopeSchema.safeParse(readJson(response));
+  if (!envelope.success) {
+    throw new ApiError(
+      `the body is not a success envelope:\n${z.prettifyError(envelope.error)}`,
+      response,
+    );
+  }
+
+  const data = dataSchema.safeParse(envelope.data.data);
+  if (!data.success) {
+    throw new ApiError(
+      `the data in the body does not have the expected shape:\n${z.prettifyError(data.error)}`,
+      response,
+    );
+  }
+  return { data: data.data, message: envelope.data.message };
 }
 
 /** Playwright reports a failed connection as "apiRequestContext.fetch: <reason>", then a call log. */

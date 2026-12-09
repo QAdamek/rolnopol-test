@@ -25,14 +25,19 @@ export class ApiError extends Error {
 }
 
 function describe(problem: string, call: FailedCall): string {
-  const lines = [`${call.method} ${call.url}: ${problem}`];
+  return [`${call.method} ${call.url}: ${problem}`, ...describeResponse(call)].join('\n');
+}
+
+/** The status and body lines of a message about a call; empty when no response arrived. */
+export function describeResponse(call: FailedCall): string[] {
+  const lines: string[] = [];
   if (call.status !== undefined) {
     lines.push(`Status: ${String(call.status)} ${call.statusText ?? ''}`.trimEnd());
   }
   if (call.body !== undefined) {
     lines.push(`Response body: ${truncate(call.body)}`);
   }
-  return lines.join('\n');
+  return lines;
 }
 
 function truncate(body: string): string {

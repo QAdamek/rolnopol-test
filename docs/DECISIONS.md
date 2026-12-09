@@ -223,3 +223,11 @@ Node's `util.parseArgs` was the first choice, but it cannot pass on options it d
 The options change the suite, not the container. `npm run app:up` takes the port from `.env`, because which port is free depends on the machine, not on the run.
 
 Trade-off: `npx playwright test` and editor integrations start Playwright directly. They still read `.env` and the environment, but not these options.
+
+## 19. Expected refusals are results, not exceptions
+
+**Status:** accepted
+
+A client method either must succeed or may be refused. Setup calls, such as registering a farmer or paying in the opening balance, must succeed: they return the data and throw an `ApiError` with the method, URL, status and body when they do not. A call whose outcome is the behaviour under test, such as a transfer, returns an `ApiResult`: either the data, or the status and the reason the application gave for refusing. Either way the body is checked against the contract, so an unexpected shape fails at once instead of surfacing later as `undefined`.
+
+Trade-off: a client method has to be written for one of the two cases. A call that is setup in one test and the behaviour under test in another needs both forms.
