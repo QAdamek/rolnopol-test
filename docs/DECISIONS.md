@@ -66,13 +66,17 @@ Trade-off: a long-lived environment collects a few users per test run. Against a
 
 ## 6. Rate limiting is handled explicitly
 
-**Status:** to confirm (the mechanism is verified; still to be proven by a parallel run, including the requests the browser makes)
+**Status:** accepted
 
 Rolnopol limits most API endpoints to 100 requests per 30 seconds per IP. A parallel run exceeds that quickly. Lowering the number of workers would hide the problem and slow the suite down.
 
 The application has a mechanism meant for automated checks. When the container is started with `SYNTHETIC_TOKEN` and a request carries the same value in the `X-Synthetic-Token` header, the general API limiters skip that request, and the response confirms it with `X-Synthetic-Verified: true`. A wrong token is not an error: the request is simply counted like any other, so a misconfiguration would only show up later as random 429 responses. That is why global setup checks for the confirmation header before any test runs. The check also covers the `syntheticMonitoringEnabled` feature flag, which has to be on for the token to count.
 
 Registration and login keep their own limit of 1000 requests per 30 seconds even for verified traffic, far above what the suite sends.
+
+The fixtures attach the token in two places. The `request` fixture sends it with every call a test makes through the API clients. In the browser, a route adds it only to requests for the application's own `/api/` path. Setting it as an extra HTTP header for the whole browser context would be simpler, but the header would then reach the CDN that serves the icon fonts as well; a custom header turns those font requests into CORS preflights, which the CDN rejects, and the pages log errors a test might later need to read. It would also hand the token to a third party.
+
+A parallel run proved the approach before it was accepted: four workers, every probe repeated ten times, with plain traffic from the same address already throttled (110 out of 110 requests without the token answered 429). The API probes and the browser probes, an authenticated page included, saw no 429 response. A control probe without the token was throttled in every repetition.
 
 Starting the container with `NODE_ENV=test` would also lift the limits, but it changes how the application starts: it restores the database at boot and ignores the feature-flag file. The suite would then test a mode that no user meets.
 
