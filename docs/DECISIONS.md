@@ -231,3 +231,13 @@ Trade-off: `npx playwright test` and editor integrations start Playwright direct
 A client method either must succeed or may be refused. Setup calls, such as registering a farmer or paying in the opening balance, must succeed: they return the data and throw an `ApiError` with the method, URL, status and body when they do not. A call whose outcome is the behaviour under test, such as a transfer, returns an `ApiResult`: either the data, or the status and the reason the application gave for refusing. Either way the body is checked against the contract, so an unexpected shape fails at once instead of surfacing later as `undefined`.
 
 Trade-off: a client method has to be written for one of the two cases. A call that is setup in one test and the behaviour under test in another needs both forms.
+
+## 20. Test data without a data library
+
+**Status:** accepted
+
+The factories in `src/data` build what the tests need from Node's `randomUUID` and a short list of farmer names. The random part of the email keeps parallel workers and repeated runs apart; the names only make reports easier to read. A test overrides any field it cares about, and leaves the rest to the factory.
+
+A library such as Faker would bring variety the tests do not use and one more dependency to keep up to date. Rolnopol's rule for display names (3 to 20 letters, digits, spaces, hyphens and underscores) would still need a generator of its own.
+
+Trade-off: the data is not varied, so these tests will not stumble on input the application handles badly. Finding such input is the job of dedicated tests.
