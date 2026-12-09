@@ -247,3 +247,13 @@ The factories in `src/data` build what the tests need from Node's `randomUUID` a
 A library such as Faker would bring variety the tests do not use and one more dependency to keep up to date. Rolnopol's rule for display names (3 to 20 letters, digits, spaces, hyphens and underscores) would still need a generator of its own.
 
 Trade-off: the data is not varied, so these tests will not stumble on input the application handles badly. Finding such input is the job of dedicated tests.
+
+## 21. The browser borrows the API session instead of signing in
+
+**Status:** accepted
+
+A UI test goes through the login form only when signing in is the behaviour under test. Every other UI test registers its farmer through the API, then gives the browser the cookies the login form would have left behind: the session token, `rolnopolIsLogged`, the user's label and ID. The token is the one the farmer's API clients already hold.
+
+Two reasons. Rolnopol keeps one session per user, so signing in through the form would revoke the token the test's API clients use, and every API call after it would answer 403. And the login form takes a few seconds that say nothing about the behaviour under test.
+
+Trade-off: if the frontend changes what it keeps after signing in, the fixture has to follow. The registration test still signs in through the real form, so a broken login is caught there.
