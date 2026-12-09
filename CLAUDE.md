@@ -64,7 +64,7 @@ Rules that keep the layers separate:
 - **Specs** import `test` and `expect` from `src/fixtures` and nothing else from the framework except data factories. A spec never creates a page object or an API client itself, never reads `process.env`, and contains no selectors and no URLs.
 - **Page objects** expose locators and user-level actions. They do not assert, generate data or call the API. A small `expectLoaded()` guard is the only accepted exception.
 - **API clients** are thin, typed wrappers over Playwright's `APIRequestContext`. They return typed results and do not assert. Setup helpers that must succeed throw a descriptive error when they do not.
-- **Fixtures** are the only place that owns lifecycle: create the data, hand it to the test, clean it up afterwards.
+- **Fixtures** are the only place that owns lifecycle: they create the data, hand it to the test and dispose of what they opened afterwards.
 - **Config** is the only module that reads `process.env`. It validates the values at startup and fails fast with a message that lists what is missing or malformed.
 - **Mocks** are typed against the same schemas as the API layer, so a mocked payload cannot drift away from the real contract unnoticed.
 
@@ -80,7 +80,7 @@ Rules that keep the layers separate:
 
 ## Test design
 
-- Each test owns its data. It creates a fresh user, and whatever else it needs, through the API and removes it on teardown. No test depends on another test, on execution order, or on a demo account being untouched.
+- Each test owns its data. It creates a fresh user, and whatever else it needs, through the API. Users are not deleted on teardown, because the application hands a deleted user's ID and money to the next registration (`docs/DECISIONS.md`, decision 5). No test depends on another test, on execution order, or on a demo account being untouched.
 - Tests run fully in parallel. Nothing in a test or a fixture may call the global database reset endpoint.
 - UI tests arrange state through the API and use the browser only for the behaviour under test. A test goes through the login form only when logging in is the behaviour under test.
 - One behaviour per test, with arrange, act and assert visible as `test.step` blocks.

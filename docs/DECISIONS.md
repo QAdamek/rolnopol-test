@@ -50,15 +50,17 @@ Business rules are checked through the API, where a test is fast and a failure p
 
 Trade-off: five tests cover a small part of the application. The aim is to show how the suite is built and how it would grow, not to reach coverage.
 
-## 5. Every test creates and removes its own data
+## 5. Every test creates its own data and leaves it in place
 
 **Status:** accepted
 
-A test registers the users it needs through the API, works only with them and deletes them afterwards. Nothing relies on the demo accounts, on test order or on leftovers from another test. The application offers an endpoint that resets the whole database; it is never called while tests are running, because it would wipe the data of every test in flight.
+A test registers the users it needs through the API and works only with them. Nothing relies on the demo accounts, on test order or on leftovers from another test. This is what makes full parallel execution safe: any test can run alone, in any order, on any number of workers.
 
-This is what makes full parallel execution safe.
+The users are not deleted after the test. The first plan was to delete them on teardown, but Rolnopol 1.126.0 assigns a new user the highest existing ID plus one, so deleting the newest user frees its ID. The user's financial account is not deleted with it, and whoever registers next gets that account, with its balance and transaction history. In a parallel run, money left over from one test would appear in another test's supposedly fresh account. When no user is deleted, IDs only grow, and every new account really is new.
 
-Trade-off: each test pays for a few extra API calls. In return any test can run alone, in any order, on any number of workers.
+The data lives in a container that is thrown away. CI starts a fresh one for every run, and locally `npm run app:down` removes it together with everything the tests created. Global setup can also restore the base state before any worker starts, but only when an explicit variable asks for it. The endpoint that resets the database is never called while tests are running, because it would wipe the data of every test in flight.
+
+Trade-off: a long-lived environment collects a few users per test run. Against a shared environment, or once the defect is fixed, deleting users again is a change in one fixture.
 
 ## 6. Rate limiting is handled explicitly
 
