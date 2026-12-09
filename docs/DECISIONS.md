@@ -142,6 +142,8 @@ TypeScript 7.0, the compiler rewritten in Go, was the newest release when the pr
 
 Running 7.0 for type checking and 6.0 for the linter would make `tsc` faster, but two compilers could disagree about the same code, and this project type-checks in under a second anyway.
 
+Switching to Biome would allow TypeScript 7.0, because Biome does not use the TypeScript compiler at all; it infers types itself. That was measured rather than assumed. On a file with seven calls missing `await`, Biome 2.6.10 missed `page.goto()` and `request.get()`, the two mistakes most common in Playwright tests: the types of `page` and `request` come from the generic fixture types of `@playwright/test`, which its inference does not resolve. ESLint, running on the compiler, reported all seven. Biome's floating-promise rules are also still in its unstable "nursery" group, and it has 13 Playwright rules where the ESLint plugin has about 70, including several that decision 14 relies on.
+
 Trade-off: the project stays on the older compiler until typescript-eslint supports 7.x. Moving then is a version bump and a test run.
 
 ## 14. The linter enforces the architecture
