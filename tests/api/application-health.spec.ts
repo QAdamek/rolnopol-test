@@ -1,4 +1,4 @@
-import { expect, test } from '../src/fixtures';
+import { expect, test } from '../../src/fixtures';
 
 test(
   'the application under test reports that it is healthy',

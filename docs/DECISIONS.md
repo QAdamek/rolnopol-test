@@ -126,6 +126,8 @@ Rolnopol writes users and money to disk with a one-second debounce, and a reques
 
 The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 10 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
 
+The Playwright configuration derives its time limits from the same value: the assertion timeout is the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises both.
+
 Ten seconds is more than twice the slowest write measured (a transfer, four seconds) and short enough that a real failure is still reported quickly. A parallel run of the whole suite checks that margin.
 
 Polling an endpoint costs requests: a check every 100 ms for ten seconds is up to 100 requests, the rate limiter's entire budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
@@ -178,3 +180,13 @@ Values that come from outside the code are checked where they enter: settings wh
 Hand-written checks would have to be kept in step with their types by hand. Lighter libraries such as Valibot would do the same job; zod was chosen because most TypeScript developers already read it, so a reviewer does not have to learn a schema library to follow the framework.
 
 Trade-off: one more dependency, used on every API call. Its cost is negligible next to a network round trip.
+
+## 16. Chromium by default, Firefox and WebKit on request
+
+**Status:** accepted
+
+The UI tests run in Chromium unless `BROWSERS` names more engines; `BROWSERS=chromium,firefox,webkit` adds the projects `ui-firefox` and `ui-webkit`. The tests check the application's behaviour, not the browser's, and a single engine keeps the default run short and the browser download small. A cross-browser check stays one variable away.
+
+The mocked frontend test runs in Chromium only. It checks how the page reacts to API responses, which does not depend on the engine.
+
+Trade-off: a defect that only one engine shows is found only when someone asks for that engine.

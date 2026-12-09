@@ -27,6 +27,10 @@
     "test": "playwright test",
     "app:up": "docker compose up --detach --wait --wait-timeout 120",
     "app:down": "docker compose down",
-    "app:logs": "docker compose logs --follow --tail 200 rolnopol"
+    "app:logs": "docker compose logs --follow --tail 200 rolnopol",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui*",
+    "test:mocked": "playwright test --project=mocked",
+    "report": "playwright show-report"
   }
 }

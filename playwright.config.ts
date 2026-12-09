@@ -1,10 +1,44 @@
-import { defineConfig } from '@playwright/test';
-import { config } from './src/config';
+import { defineConfig, devices, type Project } from '@playwright/test';
+import { config, type BrowserName } from './src/config';
+
+const DESKTOP_DEVICES: Record<BrowserName, string> = {
+  chromium: 'Desktop Chrome',
+  firefox: 'Desktop Firefox',
+  webkit: 'Desktop Safari',
+};
+
+// Chromium always runs the UI tests; Firefox and WebKit join only when BROWSERS asks for them.
+const uiProjects: Project[] = config.browsers.map((browser) => ({
+  name: browser === 'chromium' ? 'ui' : `ui-${browser}`,
+  testDir: './tests/ui',
+  use: { ...devices[DESKTOP_DEVICES[browser]] },
+}));
 
 export default defineConfig({
   testDir: './tests',
-  reporter: 'list',
+  fullyParallel: true,
+  forbidOnly: config.isCI,
+  retries: config.isCI ? 1 : 0,
+  // A test waits for the backend several times (arranging data, acting, asserting), so its
+  // time limit grows with the polling ceiling instead of being tuned separately (decision 11).
+  timeout: config.maxBackendPollTimeMs * 6,
+  expect: {
+    timeout: config.maxBackendPollTimeMs,
+  },
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: config.baseUrl,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
+  projects: [
+    { name: 'api', testDir: './tests/api' },
+    ...uiProjects,
+    {
+      name: 'mocked',
+      testDir: './tests/ui-mocked',
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });
