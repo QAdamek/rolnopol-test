@@ -40,6 +40,8 @@ ESLint with typescript-eslint and `eslint-plugin-playwright` covers static analy
 
 Biome was the alternative. It is faster, it is a single tool, and it now ships type-aware rules and a Playwright rule domain of its own. ESLint was preferred because its type-aware rules run on the TypeScript compiler itself and its Playwright plugin is the original and more complete rule set.
 
+The setup is `@eslint/js` (ESLint's own recommended rules), `typescript-eslint` with its strict type-checked preset, `eslint-plugin-playwright`, and `eslint-config-prettier`, which switches off every rule that would argue with Prettier. The lint script also fails on warnings (`--max-warnings=0`), so warnings cannot pile up unnoticed.
+
 Trade-off: two tools and a slower lint run. With a project of this size the difference is not noticeable.
 
 ## 4. Five tests: two UI, two API, one frontend test on a mocked API
@@ -141,3 +143,18 @@ TypeScript 7.0, the compiler rewritten in Go, was the newest release when the pr
 Running 7.0 for type checking and 6.0 for the linter would make `tsc` faster, but two compilers could disagree about the same code, and this project type-checks in under a second anyway.
 
 Trade-off: the project stays on the older compiler until typescript-eslint supports 7.x. Moving then is a version bump and a test run.
+
+## 14. The linter enforces the architecture
+
+**Status:** accepted
+
+The layering and waiting rules in `CLAUDE.md` would erode if they lived only in a document, so the ESLint configuration turns each of them into an error with a message that says what to do instead:
+
+- only `src/config` may read `process.env`;
+- specs import `test` and `expect` from `src/fixtures` and receive API clients, page objects, mocks and settings through fixtures, never by importing them;
+- no fixed pauses anywhere: `setTimeout`, `timers/promises` and `page.waitForTimeout` are rejected, and so are hard-coded Playwright timeouts, which must come from the config (decision 11);
+- specs contain no raw selectors;
+- a test may be skipped or marked fixme only from inside the test, with a condition and a reason;
+- test titles start in lower case, and only the tags `@ui`, `@api`, `@mocked` and `@smoke` are allowed.
+
+Trade-off: the rules depend on the folder layout, so moving a folder means updating the lint configuration. A real exception needs an inline disable comment with a reason, which makes it visible in review.

@@ -98,14 +98,14 @@ Rules that keep the layers separate:
 
 Keep this list in sync with `package.json`. Until a script exists, it is only a planned name.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run app:up` / `npm run app:down` | start and stop Rolnopol in Docker |
-| `npm test` | run the whole suite |
-| `npm run test:api` / `test:ui` / `test:mocked` | run one group |
-| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks |
-| `npm run verify` | all static checks in one go |
-| `npm run report` / `npm run report:allure` | open the HTML or the Allure report |
+| Command                                                       | Purpose                            |
+| ------------------------------------------------------------- | ---------------------------------- |
+| `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker  |
+| `npm test`                                                    | run the whole suite                |
+| `npm run test:api` / `test:ui` / `test:mocked`                | run one group                      |
+| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                      |
+| `npm run verify`                                              | all static checks in one go        |
+| `npm run report` / `npm run report:allure`                    | open the HTML or the Allure report |
 
 Before you call any change done, run `npm run verify` and the tests it affects.
 

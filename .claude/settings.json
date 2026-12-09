@@ -30,8 +30,6 @@
       "Bash(docker manifest inspect *)",
       "Bash(docker pull jaktestowac/rolnopol*)"
     ],
-    "ask": [
-      "Bash(git push *)"
-    ]
+    "ask": ["Bash(git push *)"]
   }
 }
