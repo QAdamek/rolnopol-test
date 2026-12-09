@@ -61,3 +61,53 @@ test(
     });
   },
 );
+
+test(
+  "a transfer larger than the sender's balance is rejected and no money moves",
+  { tag: '@api' },
+  async ({ farmers }) => {
+    // One grosz over the balance, and far below the 999.99 limit for a single transfer, so the
+    // only rule that can refuse it is the one about funds.
+    const amount = 100.01;
+
+    const { sender, recipient, before } =
+      await test.step('Given a sender with 100.00 ROL and a recipient', async () => {
+        const [sender, recipient] = await Promise.all([
+          farmers.create({ balance: 100 }),
+          farmers.create(),
+        ]);
+        const before = {
+          sender: await sender.financial.getBalance(),
+          recipient: await recipient.financial.getBalance(),
+        };
+        return { sender, recipient, before };
+      });
+
+    await test.step(`When the sender tries to transfer ${amount.toFixed(2)} ROL`, async () => {
+      const transfer = await sender.financial.transfer({
+        toUserId: recipient.id,
+        amount,
+        description: 'Advance for the harvest crew',
+      });
+      expect(transfer, 'the transfer').toBeRefusedWith({
+        status: 400,
+        error: 'Insufficient funds for transfer',
+      });
+    });
+
+    await test.step('Then neither balance changes', async () => {
+      expect(await sender.financial.getBalance(), "sender's balance").toBe(before.sender);
+      expect(await recipient.financial.getBalance(), "recipient's balance").toBe(before.recipient);
+    });
+
+    await test.step('And neither history records a transfer', async () => {
+      const anyTransfer = expect.objectContaining({ category: 'transfer' });
+      expect(await sender.financial.getTransactions(), "sender's history").not.toContainEqual(
+        anyTransfer,
+      );
+      expect(await recipient.financial.getTransactions(), "recipient's history").not.toContainEqual(
+        anyTransfer,
+      );
+    });
+  },
+);
