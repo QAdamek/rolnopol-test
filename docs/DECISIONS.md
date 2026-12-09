@@ -230,7 +230,9 @@ Trade-off: `npx playwright test` and editor integrations start Playwright direct
 
 A client method either must succeed or may be refused. Setup calls, such as registering a farmer or paying in the opening balance, must succeed: they return the data and throw an `ApiError` with the method, URL, status and body when they do not. A call whose outcome is the behaviour under test, such as a transfer, returns an `ApiResult`: either the data, or the status and the reason the application gave for refusing. Either way the body is checked against the contract, so an unexpected shape fails at once instead of surfacing later as `undefined`.
 
-Trade-off: a client method has to be written for one of the two cases. A call that is setup in one test and the behaviour under test in another needs both forms.
+Two custom matchers read these results: `expect(transfer).toSucceed()` and `expect(transfer).toBeRefusedWith({ status, error })`. Built-in matchers would report `expected true, received false`, or compare status codes alone. These name the call and show the status and the body, so the application's own reason is in the report, and TypeScript accepts them only on an `ApiResult`.
+
+Trade-off: two matchers a newcomer has to learn, and a client method has to be written for one of the two cases. A call that is setup in one test and the behaviour under test in another needs both forms.
 
 ## 20. Test data without a data library
 

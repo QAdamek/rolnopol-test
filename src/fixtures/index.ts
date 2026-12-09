@@ -1,17 +1,17 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, mergeTests } from '@playwright/test';
 import { syntheticTrafficHeaders } from '../api/synthetic-traffic';
 import { config } from '../config';
+import { newApiContext } from './api-context';
+import { test as farmersTest } from './farmers';
+
+export { expect } from './api-matchers';
+export type { Farmer } from './farmers';
 
 const APPLICATION_API = `${new URL('/api/', config.baseUrl).href}**`;
 
-export const test = base.extend({
-  // Every API request a test makes carries the synthetic token, so a parallel run does not
-  // trip the rate limiter (docs/DECISIONS.md, decision 6).
+const connectionsTest = base.extend({
   request: async ({ playwright }, use) => {
-    const request = await playwright.request.newContext({
-      baseURL: config.baseUrl,
-      extraHTTPHeaders: syntheticTrafficHeaders(config.syntheticToken),
-    });
+    const request = await newApiContext(playwright.request);
     await use(request);
     await request.dispose();
   },
@@ -31,4 +31,4 @@ export const test = base.extend({
   },
 });
 
-export { expect };
+export const test = mergeTests(connectionsTest, farmersTest);
