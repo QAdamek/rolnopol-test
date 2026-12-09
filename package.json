@@ -6,6 +6,11 @@
     "node": "^22.13.0 || >=24"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3"
+  },
+  "scripts": {
+    "typecheck": "tsc"
   }
 }

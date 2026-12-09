@@ -128,4 +128,16 @@ Trade-off: a behaviour that is really broken takes the full ceiling to fail inst
 
 The project is developed on Node 26, the current LTS line, and CI uses the same version; `.nvmrc` names it for nvm and for the pipeline. `engines` in `package.json` accepts Node 22.13 and newer, the range the dependencies themselves support, so a reviewer on an older LTS line can still run the suite. npm warns about a mismatch but does not refuse to install.
 
+The Node type definitions follow the oldest accepted line, 22, rather than the one in use, so the type checker rejects an API that Node 22 does not have.
+
 Trade-off: only Node 26 is checked on every change. Node 22 and 24 should work, because nothing in the project needs more than they offer, but no pipeline proves it.
+
+## 13. TypeScript 6.0 rather than 7.0
+
+**Status:** accepted
+
+TypeScript 7.0, the compiler rewritten in Go, was the newest release when the project started. The type-aware lint rules (decision 3) are run by typescript-eslint, whose current release, pre-releases included, accepts only TypeScript below 6.1. The project therefore uses TypeScript 6.0 for both type checking and linting.
+
+Running 7.0 for type checking and 6.0 for the linter would make `tsc` faster, but two compilers could disagree about the same code, and this project type-checks in under a second anyway.
+
+Trade-off: the project stays on the older compiler until typescript-eslint supports 7.x. Moving then is a version bump and a test run.

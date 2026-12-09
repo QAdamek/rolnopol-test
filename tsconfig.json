@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    // Type checking only: Playwright compiles the TypeScript itself when it runs the tests.
+    "noEmit": true,
+    "target": "ES2024",
+    // DOM types cover the callbacks that run inside the browser, such as page.evaluate().
+    "lib": ["ES2024", "DOM"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    // Playwright transpiles file by file, so every file must be compilable on its own.
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true
+  },
+  "include": ["**/*.ts"]
+}
