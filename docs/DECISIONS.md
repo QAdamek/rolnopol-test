@@ -106,7 +106,15 @@ Trade-off: a contributor can commit code that fails the checks. CI catches it be
 
 **Status:** accepted
 
-The configuration module has defaults for the local Docker setup, so no `.env` file is needed to run the suite. Environment files and variables only override. Values are validated when the run starts, and a mistake produces a message that names the variable and the problem.
+The configuration module has defaults for the local Docker setup, so no `.env` file is needed to run the suite. Every value can be overridden, and the sources are applied in a fixed order, later ones winning:
+
+1. `.env`, personal overrides for one machine; git-ignored. Docker Compose reads the same file, so `APP_PORT` and `SYNTHETIC_TOKEN` reach the container as well.
+2. `.env.<TEST_ENV>`, a named environment, for example the address of another instance; committed, so it must not hold secrets.
+3. The process environment.
+
+`.env.example` describes every variable. The files are read with Node's own `util.parseEnv`, so no dotenv package is needed. `src/config` is the only module that reads any of these sources (decision 14).
+
+All values are validated together before the first test starts. A mistake stops the run with one message that lists every invalid variable, its value and what was expected.
 
 Trade-off: the defaults live in code. They describe a local demo application and contain no secrets.
 
@@ -160,3 +168,13 @@ The layering and waiting rules in `CLAUDE.md` would erode if they lived only in 
 - test titles start in lower case, and only the tags `@ui`, `@api`, `@mocked` and `@smoke` are allowed.
 
 Trade-off: the rules depend on the folder layout, so moving a folder means updating the lint configuration. A real exception needs an inline disable comment with a reason, which makes it visible in review.
+
+## 15. zod validates configuration and API responses
+
+**Status:** accepted
+
+Values that come from outside the code are checked where they enter: settings when the run starts, response bodies when the API answers. zod does both. A schema declares the shape once, the TypeScript type is inferred from it, and a mismatch is reported field by field, which is what the configuration's and the API clients' error messages are built from.
+
+Hand-written checks would have to be kept in step with their types by hand. Lighter libraries such as Valibot would do the same job; zod was chosen because most TypeScript developers already read it, so a reviewer does not have to learn a schema library to follow the framework.
+
+Trade-off: one more dependency, used on every API call. Its cost is negligible next to a network round trip.

@@ -14,7 +14,8 @@
     "eslint-plugin-playwright": "2.12.2",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "zod": "4.6.7"
   },
   "scripts": {
     "typecheck": "tsc",
