@@ -73,6 +73,7 @@ Rules that keep the layers separate:
 - TypeScript in `strict` mode. No `any`, no non-null assertions, no `@ts-ignore`.
 - Locators, in order of preference: role, label and text locators; `getByTestId` where the application provides a `data-testid`; CSS as a last resort, and only inside a page object.
 - Web-first assertions only. No `waitForTimeout`, no manual sleeps, no `networkidle`, no `force: true` without a comment that explains why it is needed.
+- Anything that depends on the backend's timing is polled, never waited for: a web-first assertion, or `expect.poll` with a 100 ms interval outside the page. Both are capped by `MAX_BACKEND_POLL_TIME_MS` from the config (10 s by default). No fixed pauses anywhere, fixtures and helpers included.
 - Every promise is awaited. The linter enforces this.
 - No `test.only`. No `test.skip` or `test.fixme` without a reason in the annotation.
 - Use what Playwright already provides before adding a dependency. Pin exact versions, commit the lockfile, and justify each new dependency in `docs/DECISIONS.md`.

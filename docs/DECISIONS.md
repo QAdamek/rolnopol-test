@@ -107,3 +107,17 @@ Trade-off: a contributor can commit code that fails the checks. CI catches it be
 The configuration module has defaults for the local Docker setup, so no `.env` file is needed to run the suite. Environment files and variables only override. Values are validated when the run starts, and a mistake produces a message that names the variable and the problem.
 
 Trade-off: the defaults live in code. They describe a local demo application and contain no secrets.
+
+## 11. Waiting for the backend: polling, never fixed pauses
+
+**Status:** accepted
+
+Rolnopol writes users and money to disk with a one-second debounce, and a request that writes does not answer until that write is done. On an idle container a write takes one to four seconds, and longer when parallel tests write at the same time. Other delays, such as the two-second pause before the registration page redirects, are just as uneven in a real deployment.
+
+The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 10 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
+
+Ten seconds is more than twice the slowest write measured (a transfer, four seconds) and short enough that a real failure is still reported quickly. A parallel run of the whole suite checks that margin.
+
+Polling an endpoint costs requests: a check every 100 ms for ten seconds is up to 100 requests, the rate limiter's entire budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
+
+Trade-off: a behaviour that is really broken takes the full ceiling to fail instead of failing at once.
