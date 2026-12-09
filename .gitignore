@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Private working notes (assignment brief, plan); never published
+.private/
+
+# Local environment overrides (named environment files such as .env.ci hold no secrets and are committed)
+.env
+.env.local
+.env.*.local
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
