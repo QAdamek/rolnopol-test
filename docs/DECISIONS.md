@@ -121,3 +121,11 @@ Ten seconds is more than twice the slowest write measured (a transfer, four seco
 Polling an endpoint costs requests: a check every 100 ms for ten seconds is up to 100 requests, the rate limiter's entire budget for 30 seconds. It is affordable only because the suite's requests skip the limiter (decision 6).
 
 Trade-off: a behaviour that is really broken takes the full ceiling to fail instead of failing at once.
+
+## 12. Node 26 for development, every maintained LTS line accepted
+
+**Status:** accepted
+
+The project is developed on Node 26, the current LTS line, and CI uses the same version; `.nvmrc` names it for nvm and for the pipeline. `engines` in `package.json` accepts Node 22.13 and newer, the range the dependencies themselves support, so a reviewer on an older LTS line can still run the suite. npm warns about a mismatch but does not refuse to install.
+
+Trade-off: only Node 26 is checked on every change. Node 22 and 24 should work, because nothing in the project needs more than they offer, but no pipeline proves it.

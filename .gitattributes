@@ -1,0 +1,2 @@
+# LF everywhere, so a checkout on Windows produces the same files as on Linux and macOS.
+* text=auto eol=lf

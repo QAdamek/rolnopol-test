@@ -1,0 +1,11 @@
+{
+  "name": "rolnopol-test",
+  "private": true,
+  "description": "Playwright and TypeScript test automation framework for the Rolnopol demo application",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
