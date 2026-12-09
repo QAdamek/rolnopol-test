@@ -51,6 +51,7 @@ src/
   fixtures/              Playwright fixtures that wire clients, pages and data together
   data/                  test data factories
   mocks/                 route handlers and payload builders for mocked UI tests
+  global-setup.ts        checks the application's version and state before any test runs
 tests/
   api/
   ui/

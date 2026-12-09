@@ -190,3 +190,15 @@ The UI tests run in Chromium unless `BROWSERS` names more engines; `BROWSERS=chr
 The mocked frontend test runs in Chromium only. It checks how the page reacts to API responses, which does not depend on the engine.
 
 Trade-off: a defect that only one engine shows is found only when someone asks for that engine.
+
+## 17. Global setup checks the application before any test
+
+**Status:** accepted
+
+Before the first test, global setup confirms that the address answers like Rolnopol, that the version is the one the suite was written against, that the synthetic token is recognised, that the feature flags the tests depend on have the values they need, and that the Chaos Engine is off. Each failure stops the run with one message that says what is wrong and how to fix it. Without these checks, a wrong port or a forgotten Chaos Engine setting would surface as dozens of unrelated test failures.
+
+A Playwright setup project was the alternative. It would appear in the report with a trace, but it is a test like any other and can be filtered out with `--grep`; global setup runs on every invocation, whatever is selected.
+
+With `RESET_DATABASE=true`, global setup first restores Rolnopol's base data. The application answers that call before the restored state takes effect: the feature flags apply a moment later, and the Chaos Engine keeps its old mode for up to ten seconds because restoring the data does not clear its cache. Global setup therefore also resets the Chaos Engine directly and polls until the synthetic token is recognised again (decision 11).
+
+Trade-off: global setup has no trace in the report. Its messages have to carry everything a reader needs, which is why each one names the cause and the fix.

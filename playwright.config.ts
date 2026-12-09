@@ -16,6 +16,7 @@ const uiProjects: Project[] = config.browsers.map((browser) => ({
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './src/global-setup.ts',
   fullyParallel: true,
   forbidOnly: config.isCI,
   retries: config.isCI ? 1 : 0,
