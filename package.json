@@ -24,13 +24,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify": "npm run typecheck && npm run lint && npm run format:check",
-    "test": "playwright test",
+    "test": "node scripts/run-playwright.mjs",
     "app:up": "docker compose up --detach --wait --wait-timeout 120",
     "app:down": "docker compose down",
     "app:logs": "docker compose logs --follow --tail 200 rolnopol",
-    "test:api": "playwright test --project=api",
-    "test:ui": "playwright test --project=ui*",
-    "test:mocked": "playwright test --project=mocked",
+    "test:api": "node scripts/run-playwright.mjs --project=api",
+    "test:ui": "node scripts/run-playwright.mjs --project=ui*",
+    "test:mocked": "node scripts/run-playwright.mjs --project=mocked",
     "report": "playwright show-report"
   }
 }

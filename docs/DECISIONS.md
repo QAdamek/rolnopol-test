@@ -115,8 +115,9 @@ The configuration module has defaults for the local Docker setup, so no `.env` f
 1. `.env`, personal overrides for one machine; git-ignored. Docker Compose reads the same file, so `APP_PORT` and `SYNTHETIC_TOKEN` reach the container as well.
 2. `.env.<TEST_ENV>`, a named environment, for example the address of another instance; committed, so it must not hold secrets.
 3. The process environment.
+4. The options of `npm test`, for a single run (decision 18).
 
-`.env.example` describes every variable. The files are read with Node's own `util.parseEnv`, so no dotenv package is needed. `src/config` is the only module that reads any of these sources (decision 14).
+`.env.example` describes every variable. The files are read with Node's own `util.parseEnv`, so no dotenv package is needed. `src/config` is the only module that reads any of these sources (decision 14); the test runner only passes the options on as environment variables.
 
 All values are validated together before the first test starts. A mistake stops the run with one message that lists every invalid variable, its value and what was expected.
 
@@ -206,3 +207,17 @@ A Playwright setup project was the alternative. It would appear in the report wi
 With `RESET_DATABASE=true`, global setup first restores Rolnopol's base data. The application answers that call before the restored state takes effect: the feature flags apply a moment later, and the Chaos Engine keeps its old mode for up to ten seconds because restoring the data does not clear its cache. Global setup therefore also resets the Chaos Engine directly and polls until the synthetic token is recognised again (decision 11).
 
 Trade-off: global setup has no trace in the report. Its messages have to carry everything a reader needs, which is why each one names the cause and the fix.
+
+## 18. Options of `npm test` change the configuration for one run
+
+**Status:** accepted
+
+`npm test -- --port 3100`, `--base-url <address>` and `--max-backend-poll-time <ms>` point a single run at another instance or give a slow environment more time, without editing `.env`. An option outranks every other source: the option, then the process environment, then `.env.<TEST_ENV>`, then `.env`, then the default.
+
+Playwright's command line rejects options it does not know, and a Playwright config cannot add any. So `npm test` and the `test:*` scripts start `scripts/run-playwright.mjs`, which takes out these three options, passes them to `src/config` as the matching environment variables and hands every other argument to `playwright test` unchanged. The configuration module validates them like any other value, and its error message names the option. The runner starts Playwright's own entry point with the current Node binary instead of a shell, so the same command works on Linux, macOS and Windows, where `APP_PORT=3100 npm test` does not. It forwards Ctrl+C and termination signals to Playwright and exits with Playwright's exit code.
+
+Node's `util.parseArgs` was the first choice, but it cannot pass on options it does not know exactly as typed: it has to guess whether the word after `-g` is a value or a test filter. A short loop that recognises three names and copies everything else is simpler and exact. The script is plain JavaScript because Node 22.13, the oldest version the project accepts, does not run TypeScript without a flag; its JSDoc types are still checked by `npm run typecheck`.
+
+The options change the suite, not the container. `npm run app:up` takes the port from `.env`, because which port is free depends on the machine, not on the run.
+
+Trade-off: `npx playwright test` and editor integrations start Playwright directly. They still read `.env` and the environment, but not these options.

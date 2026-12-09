@@ -17,6 +17,13 @@ const EXPECTATIONS = {
   CI: 'true or false',
 } as const;
 
+/** Options of `npm test` that set a variable for one run (scripts/run-playwright.mjs). */
+const COMMAND_LINE_FLAGS: Partial<Record<keyof typeof EXPECTATIONS, string>> = {
+  APP_PORT: '--port',
+  BASE_URL: '--base-url',
+  MAX_BACKEND_POLL_TIME_MS: '--max-backend-poll-time',
+};
+
 const environmentSchema = z.object({
   APP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -44,10 +51,14 @@ function loadConfig() {
     // One line per variable, even when a list has several invalid entries.
     const invalidNames = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
     const problems = invalidNames.map((name) => {
-      const expected = EXPECTATIONS[name as keyof typeof EXPECTATIONS];
-      return `  - ${name} is "${sources.values[name] ?? ''}"; expected ${expected}.`;
+      const variable = name as keyof typeof EXPECTATIONS;
+      const flag = COMMAND_LINE_FLAGS[variable];
+      const label = flag === undefined ? name : `${name} (option ${flag})`;
+      return `  - ${label} is "${sources.values[name] ?? ''}"; expected ${EXPECTATIONS[variable]}.`;
     });
-    const readFrom = [...sources.files, 'the process environment'].join(', then ');
+    const readFrom = [...sources.files, 'the process environment', 'the options of npm test'].join(
+      ', then ',
+    );
     throw new Error(
       [
         'The test configuration is invalid:',

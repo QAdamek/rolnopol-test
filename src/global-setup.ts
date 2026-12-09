@@ -70,13 +70,15 @@ async function expectRolnopolIsUp(app: ApplicationClient): Promise<void> {
     if (error instanceof ApiError && error.isUnreachable) {
       throw new Error(
         `Rolnopol is not reachable at ${config.baseUrl}. ` +
-          'Start it with `npm run app:up`, or point the suite at a running instance with APP_PORT or BASE_URL.',
+          'Start it with `npm run app:up`, or point the suite at a running instance with APP_PORT or BASE_URL ' +
+          'in .env, or for one run with `npm test -- --port <port>` or `--base-url <address>`.',
         { cause: error },
       );
     }
     throw new Error(
       `Something answers at ${config.baseUrl}, but not like Rolnopol's health check. ` +
-        'Another service may be using the port: set APP_PORT or BASE_URL to the address of Rolnopol.\n\n' +
+        'Another service may be using the port. Set APP_PORT in .env to a free port and restart the application ' +
+        'with `npm run app:down` and `npm run app:up`, or point one run at Rolnopol with `--port` or `--base-url`.\n\n' +
         String(error instanceof Error ? error.message : error),
       { cause: error },
     );

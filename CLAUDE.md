@@ -44,6 +44,8 @@ Target layout. Create a folder only when the first file for it exists.
 ```
 playwright.config.ts     projects, reporters, timeouts; reads the typed config only
 docker-compose.yml       Rolnopol under test (pinned image) and an optional test runner
+scripts/
+  run-playwright.mjs     behind npm test: turns the options of a run into environment variables
 src/
   config/                environment loading and validation, the single source of truth
   api/                   typed API clients per domain, plus response schemas
@@ -66,7 +68,7 @@ Rules that keep the layers separate:
 - **Page objects** expose locators and user-level actions. They do not assert, generate data or call the API. A small `expectLoaded()` guard is the only accepted exception.
 - **API clients** are thin, typed wrappers over Playwright's `APIRequestContext`. They return typed results and do not assert. Setup helpers that must succeed throw a descriptive error when they do not.
 - **Fixtures** are the only place that owns lifecycle: they create the data, hand it to the test and dispose of what they opened afterwards.
-- **Config** is the only module that reads `process.env`. It validates the values at startup and fails fast with a message that lists what is missing or malformed.
+- **Config** is the only module that reads `process.env`. It validates the values at startup and fails fast with a message that lists what is missing or malformed. The test runner script passes command-line options on as environment variables and never interprets them.
 - **Mocks** are typed against the same schemas as the API layer, so a mocked payload cannot drift away from the real contract unnoticed.
 
 ## Code conventions
@@ -99,16 +101,18 @@ Rules that keep the layers separate:
 
 Keep this list in sync with `package.json`. Until a script exists, it is only a planned name.
 
-| Command                                                       | Purpose                             |
-| ------------------------------------------------------------- | ----------------------------------- |
-| `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker   |
-| `npm run app:logs`                                            | follow the application's log        |
-| `npm test`                                                    | run the whole suite                 |
-| `npm run test:api` / `test:ui` / `test:mocked`                | run one group                       |
-| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                       |
-| `npm run lint:fix` / `npm run format`                         | fix what can be fixed automatically |
-| `npm run verify`                                              | all static checks in one go         |
-| `npm run report` / `npm run report:allure`                    | open the HTML or the Allure report  |
+| Command                                                       | Purpose                              |
+| ------------------------------------------------------------- | ------------------------------------ |
+| `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker    |
+| `npm run app:logs`                                            | follow the application's log         |
+| `npm test`                                                    | run the whole suite                  |
+| `npm test -- --port <n>` / `--base-url <url>`                 | point one run at another instance    |
+| `npm test -- --max-backend-poll-time <ms>`                    | give the backend longer, for one run |
+| `npm run test:api` / `test:ui` / `test:mocked`                | run one group                        |
+| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                        |
+| `npm run lint:fix` / `npm run format`                         | fix what can be fixed automatically  |
+| `npm run verify`                                              | all static checks in one go          |
+| `npm run report` / `npm run report:allure`                    | open the HTML or the Allure report   |
 
 Before you call any change done, run `npm run verify` and the tests it affects.
 

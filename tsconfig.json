@@ -18,7 +18,12 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+
+    // The runner script is plain JavaScript so that Node starts it without a build step,
+    // but its JSDoc types are checked like the rest of the code.
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "scripts/**/*.mjs"]
 }
