@@ -101,6 +101,7 @@ Keep this list in sync with `package.json`. Until a script exists, it is only a 
 | Command                                                       | Purpose                             |
 | ------------------------------------------------------------- | ----------------------------------- |
 | `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker   |
+| `npm run app:logs`                                            | follow the application's log        |
 | `npm test`                                                    | run the whole suite                 |
 | `npm run test:api` / `test:ui` / `test:mocked`                | run one group                       |
 | `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                       |

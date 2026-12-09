@@ -1,0 +1,24 @@
+name: rolnopol-test
+
+services:
+  rolnopol:
+    # Tag for the reader, digest for Docker: a re-pushed tag cannot change the application (decision 2).
+    image: jaktestowac/rolnopol:1.126.0@sha256:e496a86a035e5c68d081cdec92f1518e197c2ab62853abbfdf1128d46c42747e
+    # The image is published for amd64 only; Apple Silicon runs it under emulation.
+    platform: linux/amd64
+    ports:
+      - '${APP_PORT:-3000}:3000'
+    environment:
+      # Requests carrying this token skip the API rate limiter (decision 6). Local demo value, not a secret.
+      SYNTHETIC_TOKEN: ${SYNTHETIC_TOKEN:-local-synthetic-token}
+    healthcheck:
+      # The image has no health check of its own; Node is the one tool it is guaranteed to have.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/v1/healthcheck').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
