@@ -113,8 +113,12 @@ Before you call any change done, run `npm run verify` and the tests it affects.
 
 Verified facts and open questions are in `.private/APP_NOTES.md`. The ones that shape the framework most:
 
-- Rolnopol runs in Docker on port 3000 and keeps its data in JSON files inside the container.
+- Rolnopol runs in Docker from a pinned, amd64-only image (`docs/DECISIONS.md`, decision 2) and keeps its data in JSON files inside the container. It listens on port 3000 inside the container; the host port is configurable (`APP_PORT`, default 3000), because 3000 is often taken on a developer machine.
+- The address, the port and `MAX_BACKEND_POLL_TIME_MS` can be overridden for a single test run from the command line, not only through environment variables.
 - The API rate limiter allows 100 requests per 30 seconds per IP, which a parallel run exceeds quickly. The framework must deal with this on purpose, not by lowering the worker count.
+- Writes to users and money take one to four seconds; reads are instant. See decision 11 for how the suite waits.
+- The server keeps one active token per user: a new login revokes the previous token. Within a test, the API client and the browser share one token, and nothing logs the same user in twice unless that is the behaviour under test.
+- Deleting a user frees its ID, and the next registration inherits the deleted user's financial account. That is why tests never delete users (decision 5).
 - `POST /api/debug/database/restore-base` resets every user's data at once. It belongs in global setup at most.
 - Feature flags and the Chaos Engine can change the application's behaviour at runtime. Global setup should confirm the state the suite expects.
 
