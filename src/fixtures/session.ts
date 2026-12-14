@@ -2,7 +2,10 @@ import { config } from '../config';
 import { test as connections } from './connections';
 import type { Farmer } from './farmers';
 
-export type SignInAs = (farmer: Farmer) => Promise<void>;
+/** What the browser needs to act as a signed-in farmer: the session token and how the page names them. */
+export type FarmerSession = Pick<Farmer, 'id' | 'displayedName' | 'token'>;
+
+export type SignInAs = (farmer: FarmerSession) => Promise<void>;
 
 export const test = connections.extend<{ signInAs: SignInAs }>({
   // Signs the browser in without the login form: it gets the cookies the form leaves behind,
