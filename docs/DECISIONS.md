@@ -269,3 +269,21 @@ In WebKit the test is marked with `test.fail` and a reason that names the defect
 Each alternative loses something. Skipping the test in WebKit would hide the defect and never notice the fix. Leaving it red would make every WebKit run fail for a reason everyone already knows, and a new failure would go unnoticed next to it. Setting the cookie from the test, or serving the application over HTTPS, would make the test pass around the defect instead of reporting it.
 
 Trade-off: in WebKit, any failure of this test counts as expected, not only this defect. Chromium and Firefox still run it in full, so only a regression that WebKit alone shows would be missed. The same defect breaks sign-in in every browser when the application is reached over plain http by a name other than `localhost`, for example from a container on a Docker network.
+
+## 23. The mocked test replaces the API, not the frontend
+
+**Status:** accepted
+
+The mocked test runs Rolnopol's real frontend against an API the test controls. The page's HTML, scripts and styles still come from the running application, so the test exercises the code users get. Every request under `/api/` is answered in the browser through `page.route` and never reaches the application. This is how a test reaches a state the real backend does not produce on demand, such as a server error while the transaction history loads.
+
+Three rules keep the mocked API honest:
+
+- Every prepared answer is checked against the zod schemas in `src/api/schemas`: by the compiler, and again at runtime when the test prepares it, so a cast cannot slip a wrong shape through. The API clients validate the real application's responses against the same schemas, so a change in the contract breaks the API and UI tests first and forces the mocks to follow.
+- A call the test prepared no answer for gets 501 and fails the test when it ends, with a list of such calls. Without this, a page that starts calling a new endpoint would either reach the real backend unnoticed or fail somewhere unrelated.
+- Requests to other hosts are blocked. The CDN serves icon fonts and a PDF library, and the page works without both, so the test does not depend on the network.
+
+The fixture answers what every page asks for: the version in the footer, and the feature flags as an empty set, which leaves every optional feature at the frontend's default, off. The test prepares the rest in the application's terms, such as `createFarmer({ balance })` and `failTransactionHistory(status, error)`. Endpoint paths stay inside `src/mocks`, like selectors stay inside page objects.
+
+The alternative was to serve a saved copy of the frontend. It would free the mocked test from the container, but the copy would fall behind with every release, and the test would check a frontend nobody runs.
+
+Trade-off: the mocked test still needs the application running, for its files. The statistics and version schemas were written from responses recorded on 1.126.0. The suite never calls those endpoints for real, so only the compiler holds the mocks to them.

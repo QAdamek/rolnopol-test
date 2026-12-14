@@ -31,6 +31,15 @@ export const addedTransactionSchema = z.object({
   transaction: transactionSchema,
 });
 
+/** The totals on the financial page. The suite only mocks this endpoint, it never calls it. */
+export const statisticsSchema = z.object({
+  statistics: z.object({
+    totalIncome: z.number(),
+    totalExpenses: z.number(),
+    transactionCount: z.number().int(),
+  }),
+});
+
 export const transferSchema = z.object({
   amount: z.number(),
 });

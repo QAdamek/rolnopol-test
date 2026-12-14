@@ -10,6 +10,11 @@ export const aboutSchema = z.object({
   version: z.string(),
 });
 
+/** The version in the page footer. Unlike the rest of the API, it is not wrapped in an envelope. */
+export const versionSchema = z.object({
+  version: z.string(),
+});
+
 export const featureFlagsSchema = z.object({
   flags: z.record(z.string(), z.boolean()),
 });
