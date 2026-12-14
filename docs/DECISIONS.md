@@ -131,7 +131,7 @@ Rolnopol writes users and money to disk with a one-second debounce, and a reques
 
 The suite never waits a fixed time. Where a result depends on the backend, the check is repeated until it holds, up to one ceiling: `MAX_BACKEND_POLL_TIME_MS`, 20 seconds by default. In the browser this is Playwright's web-first assertions, which retry on their own schedule and get the ceiling as their timeout. Checks outside the page use `expect.poll` every 100 ms with the same ceiling. The ceiling can be raised for a single run, for example on a slow CI runner, without touching the code.
 
-The Playwright configuration derives its time limits from the same value: the assertion timeout, a single click and a single page load are each limited by the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises them all. Without a limit of its own, a click on an element that never appears would only fail when the whole test ran out of time, two minutes later, with a less precise message.
+The Playwright configuration derives its time limits from the same value: the assertion timeout, a single click and a single page load are each limited by the ceiling, and the test timeout is six times the ceiling, because one test waits for the backend several times while it arranges data, acts and checks the outcome. Raising the ceiling raises them all. The one exception is the mocked test's assertion timeout, because nothing in that test waits for the backend (decision 23). Without a limit of its own, a click on an element that never appears would only fail when the whole test ran out of time, two minutes later, with a less precise message.
 
 The same ceiling caps every API request the suite makes, instead of Playwright's fixed 30 seconds. A write waiting in the queue is not stuck, and one setting should decide how long the backend may take; a request that runs out of time says so and names the setting.
 
@@ -293,6 +293,8 @@ Three rules keep the mocked API honest:
 - Requests to other hosts are blocked. The CDN serves icon fonts and a PDF library, and the page works without both, so the test does not depend on the network.
 
 The fixture answers what every page asks for: the version in the footer, and the feature flags as an empty set, which leaves every optional feature at the frontend's default, off. The test prepares the rest in the application's terms, such as `createFarmer({ balance })` and `failTransactionHistory(status, error)`. Endpoint paths stay inside `src/mocks`, like selectors stay inside page objects.
+
+The mocked test's assertions wait at most five seconds, not the backend ceiling of decision 11. Every answer comes from the test, the whole test takes about a quarter of a second, and a longer wait would only delay a failure. Five seconds is Playwright's default and leaves room for a busy machine. Page loads keep the ceiling, because the page's files still come from the application.
 
 The alternative was to serve a saved copy of the frontend. It would free the mocked test from the container, but the copy would fall behind with every release, and the test would check a frontend nobody runs.
 

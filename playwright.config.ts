@@ -45,6 +45,9 @@ export default defineConfig({
     {
       name: 'mocked',
       testDir: './tests/ui-mocked',
+      // Every API answer comes from the test itself, within milliseconds, so waiting as long as
+      // for the real backend would only delay a failure (decision 23).
+      expect: { timeout: 5_000 },
       use: { ...devices['Desktop Chrome'] },
     },
   ],
