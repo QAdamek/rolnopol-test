@@ -340,3 +340,15 @@ Settings come from the project's `.env`, like a run on the host. From the host's
 Checked on Debian 13 with Docker Engine: the whole suite in all three engines, `--repeat-each=3 --workers=4`, passed 27 of 27 in 2.8 minutes; Ctrl+C stops a run within a second, with the interrupted tests reported and no root-owned files left; a failing run ends with exit code 1. Docker Desktop on macOS and on Windows with WSL 2 should behave the same, but had not been tried when this was written.
 
 Trade-off: the image is 2.6 GB, so the first run waits for the download. Upgrading Playwright now means changing two places, `package.json` and the image tag.
+
+## 26. GitHub Actions
+
+**Status:** accepted
+
+The workflow in `.github/workflows/ci.yml` runs on every push to `main`, on every pull request and on demand. Its first job runs the static checks of `npm run verify` as separate steps, so the run page says at a glance whether the lint, the formatting or the types failed.
+
+The workflow may only read the repository, and the checkout does not leave the token in the Git configuration, because no step needs to write anything back. A newer push to the same branch or pull request cancels the run in progress, whose result would be out of date anyway. Each job has a time limit sized for its work instead of GitHub's six hours, so a hung step fails within minutes.
+
+Only GitHub's own actions are used, at their current major versions: readable, and updated by their maintainer within the major version. An action from anyone else would be pinned to a commit SHA, the only reference that cannot be moved. The jobs run on `ubuntu-24.04` rather than `ubuntu-latest`, which now points to 26.04 and moves on without notice; Node comes from `.nvmrc` (decision 12), and setup-node keeps npm's download cache between runs.
+
+Trade-off: GitHub's macOS and Windows runners cannot run Rolnopol's Linux image, so the pipeline checks Linux only.
