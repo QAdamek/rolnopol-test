@@ -20,7 +20,7 @@ export class LoginPage {
 
   async expectLoaded(): Promise<void> {
     await expect(this.page, 'the sign-in page').toHaveURL(/\/login\.html$/);
-    await expect(this.heading).toBeVisible();
+    await expect(this.heading, 'the sign-in page heading').toBeVisible();
   }
 
   async signIn(credentials: Credentials): Promise<void> {

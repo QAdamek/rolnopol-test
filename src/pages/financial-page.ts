@@ -46,7 +46,7 @@ export class FinancialPage {
 
   async expectLoaded(): Promise<void> {
     await expect(this.page, 'the financial page').toHaveURL(/\/financial\.html$/);
-    await expect(this.heading).toBeVisible();
+    await expect(this.heading, 'the financial page heading').toBeVisible();
   }
 
   async recordExpense(expense: Expense): Promise<void> {

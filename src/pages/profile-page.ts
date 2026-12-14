@@ -13,6 +13,6 @@ export class ProfilePage {
 
   async expectLoaded(): Promise<void> {
     await expect(this.page, 'the profile page').toHaveURL(/\/profile\.html$/);
-    await expect(this.heading).toBeVisible();
+    await expect(this.heading, 'the profile page heading').toBeVisible();
   }
 }
