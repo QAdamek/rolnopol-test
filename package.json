@@ -33,6 +33,7 @@
     "test:api": "node scripts/run-playwright.mjs --project=api",
     "test:ui": "node scripts/run-playwright.mjs --project=ui*",
     "test:mocked": "node scripts/run-playwright.mjs --project=mocked",
+    "test:docker": "docker compose run --rm tests",
     "report": "playwright show-report",
     "report:allure": "allure open allure-results"
   }

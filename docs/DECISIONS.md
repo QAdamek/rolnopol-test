@@ -115,7 +115,7 @@ Trade-off: a contributor can commit code that fails the checks. CI catches it be
 The configuration module has defaults for the local Docker setup, so no `.env` file is needed to run the suite. Every value can be overridden, and the sources are applied in a fixed order, later ones winning:
 
 1. `.env`, personal overrides for one machine; git-ignored. Docker Compose reads the same file, so `APP_PORT` and `SYNTHETIC_TOKEN` reach the container as well.
-2. `.env.<TEST_ENV>`, a named environment, for example the address of another instance; committed, so it must not hold secrets.
+2. `.env.<TEST_ENV>`, a named environment, for example the address of another instance; committed, so it must not hold secrets. The project ships one, `.env.docker`, for the containerised run (decision 25).
 3. The process environment.
 4. The options of `npm test`, for a single run (decision 18).
 
@@ -320,3 +320,23 @@ What the report shows, and why:
 - A failed test carries the screenshot, the video, the trace and Playwright's error context. The trace button opens trace.playwright.dev, Playwright's hosted viewer, which reads the trace inside the browser but needs an internet connection. `npx playwright show-trace` and the HTML report open the same trace offline.
 
 Trade-off: the Awesome view, Allure 3's default and the only view that opens traces, loads Google Analytics whenever someone opens the report. It sends a page view with the report's ID, the Allure version, the report title and the screen size, but no test results, and Allure 3.34 has no setting to turn it off. The Classic view honours `ALLURE_NO_ANALYTICS=true` but has no trace button, so it was not chosen. The report keeps no history between runs, so it shows no trends or flaky tests across runs.
+
+## 25. The suite also runs in the official Playwright container
+
+**Status:** accepted
+
+`npm run test:docker` runs the suite in `mcr.microsoft.com/playwright`, the image Playwright publishes with its browsers and the system libraries they need. The machine needs Docker and nothing else: no browsers, no system packages, not even Node, because `docker compose run --rm tests` does the same without npm. Every machine gets the same operating system, browsers and fonts, which is the quickest way to tell whether a failure belongs to the code or to one developer's setup.
+
+The runner is the `tests` service in `docker-compose.yml`, behind a profile, so `npm run app:up` still starts the application alone. `docker compose run` starts the application first when it is not running and waits for its health check. Arguments go on to `npm test`: `npm run test:docker -- --project=api` works like `npm run test:api`. The image is pinned by tag and digest, like the application's (decision 2). Its tag must name the `@playwright/test` version in `package.json`; when the two differ, Playwright stops before the first test and names the image it expected.
+
+The container shares the application's network instead of joining a Docker network. The browser then reaches Rolnopol as `http://localhost:3000`. On a Docker network the address would be `http://rolnopol:3000`, plain http under a name other than `localhost`, where every browser drops Rolnopol's sign-in cookie (decision 22) and the registration test would fail in all of them. The address comes from `.env.docker`, which the service selects with `TEST_ENV=docker` (decision 10): inside the shared network the application listens on 3000, whatever `APP_PORT` publishes on the host.
+
+The project folder is mounted into the container, so the run uses the code as it is on disk and leaves its reports where `npm run report` and `npm run report:allure` look for them. `node_modules` is a volume of the container's own: the host may have no install at all, or one made for another operating system. The container runs `npm ci` before every run, which takes about two seconds once the npm cache volume is filled.
+
+The container starts as root, installs the packages, then runs the tests as the owner of the project folder. On Linux, files that root writes into the mounted folder stay root's, and the next run on the host could not replace them. The first version handed the files back after the run instead; a run stopped with Ctrl+C never got that far and left root's files behind.
+
+Settings come from the project's `.env`, like a run on the host. From the host's environment the container takes only `BROWSERS` and `CI`, so that `BROWSERS=chromium,firefox,webkit npm run test:docker` works, and `SYNTHETIC_TOKEN`, which it receives exactly as the application's container does. Following Playwright's advice for Docker, the container shares the host's IPC namespace, because Chromium needs more shared memory than Docker's default 64 MB, and runs an init process that passes signals on and cleans up the browsers' processes.
+
+Checked on Debian 13 with Docker Engine: the whole suite in all three engines, `--repeat-each=3 --workers=4`, passed 27 of 27 in 2.8 minutes; Ctrl+C stops a run within a second, with the interrupted tests reported and no root-owned files left; a failing run ends with exit code 1. Docker Desktop on macOS and on Windows with WSL 2 should behave the same, but had not been tried when this was written.
+
+Trade-off: the image is 2.6 GB, so the first run waits for the download. Upgrading Playwright now means changing two places, `package.json` and the image tag.

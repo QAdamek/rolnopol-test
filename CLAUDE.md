@@ -45,8 +45,10 @@ Target layout. Create a folder only when the first file for it exists.
 playwright.config.ts     projects, reporters, timeouts; reads the typed config only
 allurerc.mjs             Allure report settings: name, grouping, a server for this machine only
 docker-compose.yml       Rolnopol under test (pinned image) and an optional test runner
+.env.docker              named environment of the containerised run: the application's address
 scripts/
   run-playwright.mjs     behind npm test: turns the options of a run into environment variables
+  test-in-docker.sh      entry point of the test container: installs packages, runs as the folder's owner
 src/
   config/                environment loading and validation, the single source of truth
   api/                   typed API clients per domain, plus response schemas
@@ -103,18 +105,19 @@ Rules that keep the layers separate:
 
 Keep this list in sync with `package.json`. Until a script exists, it is only a planned name.
 
-| Command                                                       | Purpose                              |
-| ------------------------------------------------------------- | ------------------------------------ |
-| `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker    |
-| `npm run app:logs`                                            | follow the application's log         |
-| `npm test`                                                    | run the whole suite                  |
-| `npm test -- --port <n>` / `--base-url <url>`                 | point one run at another instance    |
-| `npm test -- --max-backend-poll-time <ms>`                    | give the backend longer, for one run |
-| `npm run test:api` / `test:ui` / `test:mocked`                | run one group                        |
-| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                        |
-| `npm run lint:fix` / `npm run format`                         | fix what can be fixed automatically  |
-| `npm run verify`                                              | all static checks in one go          |
-| `npm run report` / `npm run report:allure`                    | open the HTML or the Allure report   |
+| Command                                                       | Purpose                                   |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| `npm run app:up` / `npm run app:down`                         | start and stop Rolnopol in Docker         |
+| `npm run app:logs`                                            | follow the application's log              |
+| `npm test`                                                    | run the whole suite                       |
+| `npm test -- --port <n>` / `--base-url <url>`                 | point one run at another instance         |
+| `npm test -- --max-backend-poll-time <ms>`                    | give the backend longer, for one run      |
+| `npm run test:api` / `test:ui` / `test:mocked`                | run one group                             |
+| `npm run test:docker`                                         | run the suite in the Playwright container |
+| `npm run lint` / `npm run format:check` / `npm run typecheck` | static checks                             |
+| `npm run lint:fix` / `npm run format`                         | fix what can be fixed automatically       |
+| `npm run verify`                                              | all static checks in one go               |
+| `npm run report` / `npm run report:allure`                    | open the HTML or the Allure report        |
 
 Before you call any change done, run `npm run verify` and the tests it affects.
 
