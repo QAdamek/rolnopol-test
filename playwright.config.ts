@@ -1,4 +1,6 @@
 import { defineConfig, devices, type Project } from '@playwright/test';
+import os from 'node:os';
+import { ALLURE_RESULTS_DIR } from './src/allure-results';
 import { config, type BrowserName } from './src/config';
 
 const DESKTOP_DEVICES: Record<BrowserName, string> = {
@@ -18,7 +20,7 @@ const uiProjects: Project[] = config.browsers.map((browser) => ({
 
 export default defineConfig({
   testDir: './tests',
-  globalSetup: './src/global-setup.ts',
+  globalSetup: ['./src/allure-results.ts', './src/global-setup.ts'],
   fullyParallel: true,
   forbidOnly: config.isCI,
   retries: config.isCI ? 1 : 0,
@@ -28,7 +30,28 @@ export default defineConfig({
   expect: {
     timeout: config.maxBackendPollTimeMs,
   },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    [
+      'allure-playwright',
+      {
+        resultsDir: ALLURE_RESULTS_DIR,
+        detail: false,
+        reportMatchers: true,
+        // What can differ between two runs of the same commit; the lockfile pins the rest.
+        environmentInfo: {
+          Application: `Rolnopol ${config.expectedAppVersion}`,
+          Address: config.baseUrl,
+          'Named environment': config.testEnv,
+          Browsers: config.browsers.join(', '),
+          'Backend ceiling': `${String(config.maxBackendPollTimeMs)} ms`,
+          'Node.js': process.version,
+          'Operating system': `${os.type()} ${os.release()} (${os.arch()})`,
+        },
+      },
+    ],
+  ],
   use: {
     baseURL: config.baseUrl,
     // A click or a page load that cannot finish within the ceiling fails on its own, with its

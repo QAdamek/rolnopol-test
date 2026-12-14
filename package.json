@@ -3,12 +3,14 @@
   "private": true,
   "description": "Playwright and TypeScript test automation framework for the Rolnopol demo application",
   "engines": {
-    "node": "^22.13.0 || >=24"
+    "node": "^22.18.0 || >=24"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@types/node": "22.20.7",
+    "allure": "3.34.1",
+    "allure-playwright": "3.16.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-playwright": "2.12.2",
@@ -31,6 +33,7 @@
     "test:api": "node scripts/run-playwright.mjs --project=api",
     "test:ui": "node scripts/run-playwright.mjs --project=ui*",
     "test:mocked": "node scripts/run-playwright.mjs --project=mocked",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "report:allure": "allure open allure-results"
   }
 }

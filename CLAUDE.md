@@ -43,6 +43,7 @@ Target layout. Create a folder only when the first file for it exists.
 
 ```
 playwright.config.ts     projects, reporters, timeouts; reads the typed config only
+allurerc.mjs             Allure report settings: name, grouping, a server for this machine only
 docker-compose.yml       Rolnopol under test (pinned image) and an optional test runner
 scripts/
   run-playwright.mjs     behind npm test: turns the options of a run into environment variables
@@ -53,6 +54,7 @@ src/
   fixtures/              Playwright fixtures that wire clients, pages and data together
   data/                  test data factories
   mocks/                 route handlers and payload builders for mocked UI tests
+  allure-results.ts      empties the previous run's Allure results before a run
   global-setup.ts        checks the application's version and state before any test runs
 tests/
   api/

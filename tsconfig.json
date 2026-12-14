@@ -25,5 +25,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["**/*.ts", "scripts/**/*.mjs"]
+  "include": ["**/*.ts", "scripts/**/*.mjs", "allurerc.mjs"]
 }

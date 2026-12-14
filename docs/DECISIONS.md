@@ -88,6 +88,8 @@ Trade-off: the tests do not exercise the rate limiter. A dedicated test would be
 
 The Playwright HTML report with traces is the tool for debugging a failure. Allure is added for readers who do not open traces: it presents steps, tags and attachments as a readable account of the run. In CI, shards write blob reports that are merged into a single report.
 
+How the Allure report is built and what it shows: decision 24.
+
 Trade-off: a second reporter is one more dependency to keep current.
 
 ## 8. npm, exact versions, committed lockfile
@@ -147,7 +149,7 @@ Trade-off: a behaviour that is really broken takes the full ceiling to fail inst
 
 **Status:** accepted
 
-The project is developed on Node 26, the current LTS line, and CI uses the same version; `.nvmrc` names it for nvm and for the pipeline. `engines` in `package.json` accepts Node 22.13 and newer, the range the dependencies themselves support, so a reviewer on an older LTS line can still run the suite. npm warns about a mismatch but does not refuse to install.
+The project is developed on Node 26, the current LTS line, and CI uses the same version; `.nvmrc` names it for nvm and for the pipeline. `engines` in `package.json` accepts Node 22.18 and newer, the range the dependencies themselves support (Allure Report 3 sets the lower bound, decision 24), so a reviewer on an older LTS line can still run the suite. npm warns about a mismatch but does not refuse to install.
 
 The Node type definitions follow the oldest accepted line, 22, rather than the one in use, so the type checker rejects an API that Node 22 does not have.
 
@@ -299,3 +301,22 @@ The mocked test's assertions wait at most five seconds, not the backend ceiling 
 The alternative was to serve a saved copy of the frontend. It would free the mocked test from the container, but the copy would fall behind with every release, and the test would check a frontend nobody runs.
 
 Trade-off: the mocked test still needs the application running, for its files. The statistics and version schemas were written from responses recorded on 1.126.0. The suite never calls those endpoints for real, so only the compiler holds the mocks to them.
+
+## 24. Allure Report 3, built from the latest run only
+
+**Status:** accepted
+
+The Allure report of decision 7 is built by Allure Report 3, the npm package `allure`, from the results that `allure-playwright` writes during the run. Allure 2 needs Java to build a report; Allure 3 needs only Node, which the suite requires anyway. It does need Node 22.18 or newer, so the accepted range moved up (decision 12). Both packages are development dependencies; together they add 166 packages and about 23 MB to `node_modules`.
+
+`npm run report:allure` builds the report from `allure-results` in a temporary folder and opens it, so it always shows the last run and no report folder can go stale. The report server listens on 127.0.0.1 only, while Allure's default is every network interface.
+
+`allure-playwright` adds its files to whatever `allure-results` already holds, so without help the report would mix every earlier run into the latest one. A global setup step, `src/allure-results.ts`, empties the folder before each run, as Playwright's HTML report starts afresh on its own.
+
+What the report shows, and why:
+
+- Tests are grouped by Playwright project, then by spec file. A test run in three browsers appears three times, once in each project.
+- A test's steps are its `test.step` blocks and its assertions, named by their messages. The adapter's `detail` option, which adds every click, fill and request as a step of its own, is off: requests show up as a bare "GET" or "POST" without the address, and the scenario gets lost among them. The trace keeps that level of detail.
+- The overview lists what can differ between two runs of the same commit: the application's version and address, the browsers, the backend ceiling, the named environment, Node and the operating system. The lockfile fixes everything else.
+- A failed test carries the screenshot, the video, the trace and Playwright's error context. The trace button opens trace.playwright.dev, Playwright's hosted viewer, which reads the trace inside the browser but needs an internet connection. `npx playwright show-trace` and the HTML report open the same trace offline.
+
+Trade-off: the Awesome view, Allure 3's default and the only view that opens traces, loads Google Analytics whenever someone opens the report. It sends a page view with the report's ID, the Allure version, the report title and the screen size, but no test results, and Allure 3.34 has no setting to turn it off. The Classic view honours `ALLURE_NO_ANALYTICS=true` but has no trace button, so it was not chosen. The report keeps no history between runs, so it shows no trends or flaky tests across runs.
