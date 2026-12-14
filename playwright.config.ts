@@ -11,7 +11,12 @@ const DESKTOP_DEVICES: Record<BrowserName, string> = {
 const uiProjects: Project[] = config.browsers.map((browser) => ({
   name: browser === 'chromium' ? 'ui' : `ui-${browser}`,
   testDir: './tests/ui',
-  use: { ...devices[DESKTOP_DEVICES[browser]] },
+  use: {
+    ...devices[DESKTOP_DEVICES[browser]],
+    // Desktop Safari renders at twice the pixel density, and on Linux WebKit pages crash when
+    // several of them do so in parallel (decision 16). The Chrome and Firefox profiles use 1.
+    deviceScaleFactor: 1,
+  },
 }));
 
 export default defineConfig({

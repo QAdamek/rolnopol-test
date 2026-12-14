@@ -198,7 +198,9 @@ The UI tests run in Chromium unless `BROWSERS` names more engines; `BROWSERS=chr
 
 The mocked frontend test runs in Chromium only. It checks how the page reacts to API responses, which does not depend on the engine.
 
-Trade-off: a defect that only one engine shows is found only when someone asks for that engine.
+Every UI project renders at a device scale factor of 1, including WebKit, whose Desktop Safari profile asks for 2. On Linux, WebKit pages rendering at double density crash when two or more run in parallel; a single one does not, and the profile's user agent and screen size play no part. Measured on Debian 13 with Playwright 1.65.2: four parallel runs of the expense test failed three times in four with "Target crashed", and passed eight times in eight at a factor of 1. The Chrome and Firefox profiles use 1 already, and the tests check behaviour, not rendering.
+
+Trade-off: a defect that only one engine shows is found only when someone asks for that engine. Screenshots and videos from WebKit are at standard density, not Retina.
 
 ## 17. Global setup checks the application before any test
 
