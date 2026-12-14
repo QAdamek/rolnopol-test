@@ -34,3 +34,85 @@ jobs:
         run: npm run format:check
       - name: Check types
         run: npm run typecheck
+
+  test:
+    name: Tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      # One failing shard should not stop the others: the report needs every result.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      # The pipeline is where the slower cross-browser run pays off (decision 26).
+      BROWSERS: chromium,firefox,webkit
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start Rolnopol
+        run: npm run app:up
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run the tests
+        run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Upload the results for the report job
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            blob-report/
+            allure-results/
+          retention-days: 1
+      - name: Save the application's log
+        if: failure()
+        run: docker compose logs --no-color --timestamps rolnopol > rolnopol.log
+      - name: Upload the application's log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rolnopol-log-shard-${{ matrix.shard }}
+          path: rolnopol.log
+
+  report:
+    name: Reports
+    needs: test
+    # Failed tests are when the reports matter most.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Download the results of every shard
+        uses: actions/download-artifact@v8
+        with:
+          pattern: shard-*
+          merge-multiple: true
+      - name: Merge the Playwright reports
+        run: npx playwright merge-reports --reporter html blob-report
+      - name: Build the Allure report
+        run: npx allure generate allure-results
+      - name: Upload the Playwright report
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+      - name: Upload the Allure report
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: allure-report/

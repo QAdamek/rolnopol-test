@@ -1,4 +1,4 @@
-import { defineConfig, devices, type Project } from '@playwright/test';
+import { defineConfig, devices, type Project, type ReporterDescription } from '@playwright/test';
 import os from 'node:os';
 import { ALLURE_RESULTS_DIR } from './src/allure-results';
 import { config, type BrowserName } from './src/config';
@@ -18,6 +18,12 @@ const uiProjects: Project[] = config.browsers.map((browser) => ({
   workers: browser === 'webkit' ? 1 : undefined,
 }));
 
+// In CI every shard leaves a blob report, and a later job merges them into one HTML report
+// (decision 26). The github reporter marks failures on the run's summary page.
+const runReporters: ReporterDescription[] = config.isCI
+  ? [['github'], ['blob']]
+  : [['html', { open: 'never' }]];
+
 export default defineConfig({
   testDir: './tests',
   globalSetup: ['./src/allure-results.ts', './src/global-setup.ts'],
@@ -32,7 +38,7 @@ export default defineConfig({
   },
   reporter: [
     ['list'],
-    ['html', { open: 'never' }],
+    ...runReporters,
     [
       'allure-playwright',
       {

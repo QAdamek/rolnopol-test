@@ -210,7 +210,7 @@ Alternatives that were tried or rejected:
 - Rendering on the CPU (`WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`). It aims at the likely cause, but could not be confirmed while the crashes were away. It would also have to be built in `src/config`, because Playwright's `env` launch option replaces the browser's whole environment.
 - Retrying WebKit tests. A retry would hide the crash, and with it any real defect that fails only now and then.
 
-Trade-off: a defect that only one engine shows is found only when someone asks for that engine. A run that includes WebKit takes longer, because its tests run one after another.
+Trade-off: on a developer's machine, a defect that only one engine shows is found only when someone asks for that engine; the pipeline asks for all three on every push (decision 26). A run that includes WebKit takes longer, because its tests run one after another.
 
 ## 17. Global setup checks the application before any test
 
@@ -351,4 +351,16 @@ The workflow may only read the repository, and the checkout does not leave the t
 
 Only GitHub's own actions are used, at their current major versions: readable, and updated by their maintainer within the major version. An action from anyone else would be pinned to a commit SHA, the only reference that cannot be moved. The jobs run on `ubuntu-24.04` rather than `ubuntu-latest`, which now points to 26.04 and moves on without notice; Node comes from `.nvmrc` (decision 12), and setup-node keeps npm's download cache between runs.
 
-Trade-off: GitHub's macOS and Windows runners cannot run Rolnopol's Linux image, so the pipeline checks Linux only.
+The second job runs the tests, split into two shards that run at the same time on separate machines. Each shard starts its own Rolnopol with `npm run app:up`, installs the browsers with `npx playwright install --with-deps` and runs its share with `npm test -- --shard=N/2`. These are the commands a developer types, run on a clean machine, so every push also proves that Node and Docker are all the suite needs. Each shard tests its own application, so the shards share no data and no queue of money writes (decision 11). Two shards are plenty for nine tests; more is one number in the matrix.
+
+The tests run on the runner itself, not in the container of decision 25, so that the pipeline checks the route most readers will take. Both are Ubuntu 24.04. The browsers are not cached: Playwright's documentation advises against it, because restoring them takes about as long as downloading them, and their system libraries have to be installed either way.
+
+In CI the suite runs in all three engines. Decision 16 leaves Firefox and WebKit out by default to keep a developer's run short; the pipeline keeps nobody waiting, and it is the one place where every change meets every engine. The registration test is expected to fail in WebKit (decision 22). WebKit's tests still run one at a time (decision 16): these machines have no GPU, so the crash may never show up there, but the limit costs little and keeps the cross-browser check from failing at random.
+
+As configured from the start, CI retries a failed test once and refuses a forgotten `test.only`. A shard writes a blob report instead of the HTML report, and the `github` reporter marks each failure on the run's summary page. When a step fails, the shard also uploads the application's log.
+
+The third job builds the reports. It runs even when tests failed, since that is when the reports matter most. It merges the shards' blob reports into one Playwright HTML report, and collects their Allure results in one folder to build one Allure report: Allure keeps every result in a file of its own under a random name, and the one file both shards write, the description of the environment, is the same in both. Both reports are uploaded as artifacts of the run and kept as long as the repository keeps artifacts, 90 days by default; a shard's raw results are kept for a day.
+
+Not done: the Allure report keeps no history between runs (decision 24). Trends and flaky tests across runs need the previous report kept somewhere, such as GitHub Pages. The reports are not published as a website either, so reading one means downloading it from the run.
+
+Trade-off: GitHub's macOS and Windows runners cannot run Rolnopol's Linux image, so the pipeline checks Linux only. The containerised run of decision 25 is not part of the pipeline; it is checked by hand.

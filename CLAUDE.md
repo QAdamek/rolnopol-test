@@ -44,7 +44,7 @@ Target layout. Create a folder only when the first file for it exists.
 ```
 playwright.config.ts     projects, reporters, timeouts; reads the typed config only
 allurerc.mjs             Allure report settings: name, grouping, a server for this machine only
-.github/workflows/ci.yml the pipeline: static checks
+.github/workflows/ci.yml the pipeline: static checks, tests in shards, one merged report of each kind
 docker-compose.yml       Rolnopol under test (pinned image) and an optional test runner
 .env.docker              named environment of the containerised run: the application's address
 scripts/
