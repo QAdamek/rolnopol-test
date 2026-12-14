@@ -4,7 +4,11 @@ import { expect, test } from '../../src/fixtures';
 test(
   'a visitor registers and signs in with the new account',
   { tag: ['@ui', '@smoke'] },
-  async ({ registerPage, loginPage, profilePage }) => {
+  async ({ browserName, registerPage, loginPage, profilePage }) => {
+    test.fail(
+      browserName === 'webkit',
+      'Known defect: Rolnopol marks its sign-in cookie as Secure on plain http, WebKit drops it and the sign-in never completes (docs/DECISIONS.md, decision 22)',
+    );
     const visitor = buildNewUser();
 
     await test.step('Given a visitor on the registration page', async () => {

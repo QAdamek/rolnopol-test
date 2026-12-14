@@ -257,3 +257,15 @@ A UI test goes through the login form only when signing in is the behaviour unde
 Two reasons. Rolnopol keeps one session per user, so signing in through the form would revoke the token the test's API clients use, and every API call after it would answer 403. And the login form takes a few seconds that say nothing about the behaviour under test.
 
 Trade-off: if the frontend changes what it keeps after signing in, the fixture has to follow. The registration test still signs in through the real form, so a broken login is caught there.
+
+## 22. A known defect in the application is marked as an expected failure
+
+**Status:** accepted
+
+The registration test signs in through the real form, and in WebKit that sign-in never completes. Rolnopol's frontend writes its sign-in cookie with the attribute `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure, and a Secure cookie is kept only in a secure context. Chromium and Firefox treat `http://localhost` as one; WebKit does not, drops the cookie, and the login page stays where it was. The API login behind the form succeeds.
+
+In WebKit the test is marked with `test.fail` and a reason that names the defect. It still runs every step. The report counts it as passed because it failed as declared, and shows the reason next to it. When Rolnopol fixes the cookie, the test passes in WebKit, Playwright reports it as "expected to fail, but passed", and the run fails until someone removes the marker.
+
+Each alternative loses something. Skipping the test in WebKit would hide the defect and never notice the fix. Leaving it red would make every WebKit run fail for a reason everyone already knows, and a new failure would go unnoticed next to it. Setting the cookie from the test, or serving the application over HTTPS, would make the test pass around the defect instead of reporting it.
+
+Trade-off: in WebKit, any failure of this test counts as expected, not only this defect. Chromium and Firefox still run it in full, so only a regression that WebKit alone shows would be missed. The same defect breaks sign-in in every browser when the application is reached over plain http by a name other than `localhost`, for example from a container on a Docker network.
