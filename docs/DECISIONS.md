@@ -198,9 +198,17 @@ The UI tests run in Chromium unless `BROWSERS` names more engines; `BROWSERS=chr
 
 The mocked frontend test runs in Chromium only. It checks how the page reacts to API responses, which does not depend on the engine.
 
-Every UI project renders at a device scale factor of 1, including WebKit, whose Desktop Safari profile asks for 2. On Linux, WebKit pages rendering at double density crash when two or more run in parallel; a single one does not, and the profile's user agent and screen size play no part. Measured on Debian 13 with Playwright 1.65.2: four parallel runs of the expense test failed three times in four with "Target crashed", and passed eight times in eight at a factor of 1. The Chrome and Firefox profiles use 1 already, and the tests check behaviour, not rendering.
+WebKit runs its UI tests one at a time, while the other projects keep running in parallel. On Linux, WebKit pages crash at random when two or more render at once: the test fails with "Target crashed" or "Target page, context or browser has been closed", in the middle of an animation or a request. No measurement caught a crash with one page at a time. The crashes come in waves. On Debian 13 with Playwright 1.65.2, six parallel pages crashed eleven times in eighteen within ten minutes, then not once in the next ninety. Headless WebKit draws through the machine's graphics driver, here NVIDIA's proprietary one, which is the likely cause but not a proven one. Machines without a GPU, such as CI runners, may never see the crash.
 
-Trade-off: a defect that only one engine shows is found only when someone asks for that engine. Screenshots and videos from WebKit are at standard density, not Retina.
+This does not contradict decision 6, which refuses to lower the number of workers for the rate limiter. The rate limit belongs to the application under test; the crash belongs to the browser, so running WebKit alone hides nothing the tests are meant to find.
+
+Alternatives that were tried or rejected:
+
+- Rendering at a device scale factor of 1 instead of the Desktop Safari profile's 2. Double density looked like the cause for an afternoon: four parallel runs of the expense test crashed three times in four at 2 and passed eight times in eight at 1. A later full run crashed at 1 as well.
+- Rendering on the CPU (`WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`). It aims at the likely cause, but could not be confirmed while the crashes were away. It would also have to be built in `src/config`, because Playwright's `env` launch option replaces the browser's whole environment.
+- Retrying WebKit tests. A retry would hide the crash, and with it any real defect that fails only now and then.
+
+Trade-off: a defect that only one engine shows is found only when someone asks for that engine. A run that includes WebKit takes longer, because its tests run one after another.
 
 ## 17. Global setup checks the application before any test
 
