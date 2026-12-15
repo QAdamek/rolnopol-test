@@ -70,7 +70,7 @@ npx playwright install firefox webkit
 BROWSERS=chromium,firefox,webkit npm test
 ```
 
-In WebKit the registration test is expected to fail, because of a defect in the application ([defect 4](#defects-found-in-the-application)). The terminal marks it with ✘, but the summary and both reports count it as passed and show the reason. WebKit's tests run one at a time ([decision 16][d16]).
+In WebKit the registration test is expected to fail, because of a [defect in the application][defect4]. The terminal marks it with ✘, but the summary and both reports count it as passed and show the reason. WebKit's tests run one at a time ([decision 16][d16]).
 
 ### Before the first test
 
@@ -189,6 +189,7 @@ tests/
   ui/                      registration, expenses
   ui-mocked/               the financial page when the history fails to load
 docs/DECISIONS.md          the decision log
+docs/DEFECTS.md            the defects found in the application
 CLAUDE.md                  the instructions the AI assistant worked under
 ```
 
@@ -220,35 +221,25 @@ The decisions that shape the framework most:
 
 Each test creates what it needs through the API: farmers with unique emails and, when the test needs money, an opening balance paid in from a test card. Names come from a short list of farmers so that reports are easy to read ([decision 20][d20]).
 
-The tests do not delete their users afterwards, and that is deliberate. Rolnopol 1.126.0 gives a new user the highest existing ID plus one, so deleting the newest user frees its ID, and the user's financial account is not deleted with it. The next person to register gets the old account, with its balance and history. In a parallel run, one test's leftover money would turn up in another test's new account ([defect 1](#defects-found-in-the-application)). When nobody is deleted, IDs only grow and every account is new.
+The tests do not delete their users afterwards, and that is deliberate. Rolnopol 1.126.0 gives a new user the highest existing ID plus one, so deleting the newest user frees its ID, and the user's financial account is not deleted with it. The next person to register gets the old account, with its balance and history. In a parallel run, one test's leftover money would turn up in another test's new account ([defect 1][defect1]). When nobody is deleted, IDs only grow and every account is new.
 
 The data stays in check because the application runs in a container that is thrown away: CI starts a new one for every run, and `npm run app:down` removes it locally. `RESET_DATABASE=true npm test` restores Rolnopol's base data before the first test. Nothing resets the database while tests are running, because it would wipe the data of every test in flight ([decision 5][d5]).
 
 ## Defects found in the application
 
-Found in Rolnopol 1.126.0 while building the suite, and reproduced against the running container unless the entry says otherwise. Rolnopol is made for practising testing and contains deliberate defects, so some of these are probably intended.
+Building the suite turned up twelve defects in Rolnopol 1.126.0, from a deleted user's money passing to the next registration to a timestamp frozen at server start. Each is described, with what was observed, in [docs/DEFECTS.md](docs/DEFECTS.md). Two of them shape the suite:
 
-1. **Deleting a user hands their money to the next person who registers.** IDs are reused (the highest existing ID plus one), and the financial account is not deleted with the user. In one check, user 20 was deleted with 122 ROL. The next registration got ID 20 and an account holding 123 ROL, the 122 plus a transfer sent after the deletion, with four transactions it never made. This is why the tests leave their users in place ([Test data](#test-data)).
-2. **Money can be transferred to a deleted user.** The transfer checks that the recipient's account exists, not the recipient, and the orphaned account still does. The money lands there, and later with whoever inherits the ID.
-3. **A deleted user's token keeps working** on endpoints that do not load the user: right after deletion, `GET /api/v1/financial/account` still answered 200 while the profile answered 404. The token was revoked only when someone else registered with the same ID.
-4. **Signing in through the form fails in Safari (WebKit) on plain http.** The frontend writes its sign-in cookie with `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure. Chromium and Firefox accept it on `http://localhost`, WebKit drops it, and the login page never moves on. On plain http under any other name, every browser drops it. The registration test is marked as an expected failure in WebKit, so the run notices when this is fixed ([decision 22][d22]).
-5. **One server error shows two identical error notifications.** The frontend's API service reports every failed response, then for a 5xx throws an error inside its own `try`, whose `catch` reports it again. Found while building the mocked test, and documented here rather than asserted.
-6. **`aria-expanded` never changes** on the collapsible "Add New Transaction" and "Transfer Funds" headers, so a screen reader announces "collapsed" while the form is open.
-7. **`referenceId` has a different type on each side of a transfer**: the recipient's ID as a number in the sender's history, the sender's ID as a string in the recipient's. The response schemas leave the field out for that reason.
-8. **Misleading validation messages on transfers.** A negative amount is refused with "Amount can have maximum 2 decimal places", and an amount of 0 with "Missing required fields: toUserId, amount, description". Both are refused, as they should be; only the reason is wrong.
-9. **The `timestamp` of a 429 response is frozen** at the moment the server started.
-10. **An unknown transfer recipient is answered with 400**, not 404. Arguably a design choice.
-11. **The startup log prints the admin page as `http://localhost:3000/null/kraken.html`.**
-12. **Frontend request timeouts are probably reported as network errors.** From reading the source, not reproduced: the API service aborts a request after 15 seconds, which raises a `TimeoutError`, but it checks for `AbortError`.
+- [Deleting a user hands their money to the next person who registers][defect1], which is why the tests leave their users in place ([Test data](#test-data)).
+- [Signing in through the form fails in WebKit on plain http][defect4], which makes the registration test an expected failure there ([decision 22][d22]).
 
 ## Assumptions and limitations
 
 - **One application version.** The suite is written against Rolnopol 1.126.0, and global setup refuses any other. A new version is a deliberate upgrade: change the image in `docker-compose.yml` and `EXPECTED_APP_VERSION`, then run the suite.
 - **A disposable application that the suite controls.** The container must be started with the same `SYNTHETIC_TOKEN` the suite sends. Feature flags and the Chaos Engine can be changed by anyone who can reach the application, without signing in; global setup checks them once, at the start.
-- **Users pile up** on a long-lived instance, a few per run (defect 1).
+- **Users pile up** on a long-lived instance, a few per run ([defect 1][defect1]).
 - **The rate limiter itself is not tested**, because the suite's token skips it. That needs a test of its own.
 - **More workers do not make money tests faster.** Writes to money run one at a time inside the application, so beyond four workers raise the backend ceiling.
-- **WebKit:** the registration test is an expected failure there (defect 4), and WebKit's tests run one at a time because WebKit pages on Linux crash at random when several render at once. The likely cause is the graphics driver, which is not proven ([decision 16][d16]).
+- **WebKit:** the registration test is an expected failure there ([defect 4][defect4]), and WebKit's tests run one at a time because WebKit pages on Linux crash at random when several render at once. The likely cause is the graphics driver, which is not proven ([decision 16][d16]).
 - **The mocked test still needs the application running**, for the page's own files. The schemas of the two endpoints it mocks but never calls for real were written from recorded responses.
 - **The data is not varied.** The factories build valid, readable data; probing the application with awkward input is the job of dedicated tests.
 - **`npx playwright test` and editor plugins** start Playwright directly. They read `.env` and the environment, but not the three options of `npm test`.
@@ -270,12 +261,12 @@ The assignment asked for AI assistance. The project was built with Claude Code, 
 ## What would come next
 
 - More tests in the same pattern: a farmer changing their display name, a deleted account that can no longer sign in, the transaction history's paging on a mocked API.
-- A test for each defect above that should be fixed, marked as an expected failure with the defect named, so the suite notices the fix ([decision 22][d22]).
+- A test for each [defect found](docs/DEFECTS.md) that should be fixed, marked as an expected failure with the defect named, so the suite notices the fix ([decision 22][d22]).
 - A test for the rate limiter, the one behaviour the suite's token hides.
 - Response schemas checked against the application's OpenAPI document, `/schema/openapi.json`, instead of being written by hand.
 - Reports published on GitHub Pages, with Allure's history kept between runs to show trends and flaky tests.
 - With a larger suite: the `@smoke` tests on every pull request and the rest after merging, with more shards.
-- Deleting users on teardown again once defect 1 is fixed: a change in one fixture.
+- Deleting users on teardown again once [defect 1][defect1] is fixed: a change in one fixture.
 
 [d1]: docs/DECISIONS.md#1-one-runner-for-ui-api-and-mocked-tests
 [d2]: docs/DECISIONS.md#2-the-application-under-test-runs-in-docker-pinned-to-an-exact-image
@@ -300,3 +291,5 @@ The assignment asked for AI assistance. The project was built with Claude Code, 
 [d24]: docs/DECISIONS.md#24-allure-report-3-built-from-the-latest-run-only
 [d25]: docs/DECISIONS.md#25-the-suite-also-runs-in-the-official-playwright-container
 [d26]: docs/DECISIONS.md#26-github-actions
+[defect1]: docs/DEFECTS.md#1-deleting-a-user-hands-their-money-to-the-next-person-who-registers
+[defect4]: docs/DEFECTS.md#4-signing-in-through-the-form-fails-in-webkit-on-plain-http

@@ -65,6 +65,7 @@ tests/
   ui-mocked/
 docs/
   DECISIONS.md           decision log
+  DEFECTS.md             defects found in the application under test
 ```
 
 Rules that keep the layers separate:
