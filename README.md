@@ -70,7 +70,7 @@ npx playwright install firefox webkit
 BROWSERS=chromium,firefox,webkit npm test
 ```
 
-In WebKit the registration test is expected to fail, because of a defect in the application ([defect 4](#defects-found-in-the-application)); the report counts it as passed and shows the reason. WebKit's tests run one at a time ([decision 16][d16]).
+In WebKit the registration test is expected to fail, because of a defect in the application ([defect 4](#defects-found-in-the-application)). The terminal marks it with ✘, but the summary and both reports count it as passed and show the reason. WebKit's tests run one at a time ([decision 16][d16]).
 
 ### Before the first test
 
@@ -142,7 +142,7 @@ BROWSERS=chromium,firefox,webkit npm run test:docker
 docker compose run --rm tests        # the same, on a machine without Node
 ```
 
-The first run downloads a 2.6 GB image. The reports land in the project folder, where `npm run report` and `npm run report:allure` find them. The application keeps running afterwards; `npm run app:down` stops it ([decision 25][d25]).
+The first run downloads a 2.6 GB image. The reports land in the project folder, where `npm run report` and `npm run report:allure` find them. The application keeps running afterwards; `npm run app:down` stops it ([decision 25][d25]). The container's packages stay in two Docker volumes, so later runs install them in seconds; `docker compose --profile tests down --volumes` removes them together with the application.
 
 ## Continuous integration
 
