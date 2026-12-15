@@ -7,7 +7,7 @@ const APPLICATION_ORIGIN = new URL(config.baseUrl).origin;
 
 export const test = base.extend<{ mockedApi: MockedApi }>({
   // A test that asks for this fixture talks to a mocked API: the page still loads its files
-  // from the application, but every API call is answered by the test (docs/DECISIONS.md, 23).
+  // from the application, but every API call is answered by the test (docs/DECISIONS.md, decision 23).
   mockedApi: async ({ page }, use) => {
     // The CDN serves icon fonts and a PDF library. Blocking it keeps the test off the network,
     // as if an ad blocker were on; the page works without both.
