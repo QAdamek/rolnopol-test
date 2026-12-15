@@ -257,9 +257,9 @@ Building the suite turned up twelve defects in Rolnopol 1.126.0, from a deleted 
 
 ## Platforms
 
-Checked on Debian 13 (development, Docker Engine) and Ubuntu 24.04 (the CI runners).
+Checked on Debian 13 (development, Docker Engine), Ubuntu 24.04 (the CI runners) and macOS 27.2 on Apple Silicon.
 
-**macOS.** Install Docker Desktop and Node, then follow the quick start. The Rolnopol image exists for `linux/amd64` only, so on Apple Silicon Docker runs it under emulation: it starts more slowly but behaves the same. A first run on macOS 27.2 on Apple Silicon found two differences from Linux, both handled now: WebKit keeps Rolnopol's sign-in cookie, so the registration test passes there ([defect 4][defect4]), and Playwright's Firefox starts only with a home folder of its own, which the suite gives it ([decision 16][d16]).
+**macOS.** Install Docker Desktop and Node, then follow the quick start. The Rolnopol image exists for `linux/amd64` only, so on Apple Silicon Docker runs it under emulation: it starts more slowly but behaves the same. On macOS 27.2 the whole suite passes in all three engines, and so does the containerised run. Two differences from Linux are handled in the suite: WebKit keeps Rolnopol's sign-in cookie, so the registration test passes there ([defect 4][defect4]), and Playwright's Firefox starts only with a home folder of its own, which the suite gives it ([decision 16][d16]).
 
 **Windows.** The route expected to work is Docker Desktop with the WSL 2 backend, with the project cloned inside a WSL 2 distribution such as Ubuntu and every command run there. That is Linux, so the quick start applies as written, including `npx playwright install --with-deps chromium`. From PowerShell, the npm scripts avoid shell syntax and should work as well; the examples that set a variable in front of a command become `$env:BROWSERS = 'chromium,firefox,webkit'` followed by the command, or the value goes into `.env`. Neither route has been tried.
 
