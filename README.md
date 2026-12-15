@@ -79,7 +79,7 @@ npx playwright install firefox webkit
 BROWSERS=chromium,firefox,webkit npm test
 ```
 
-In WebKit the registration test is expected to fail, because of a [defect in the application][defect4]. The terminal marks it with ✘, but the summary and both reports count it as passed and show the reason. WebKit's tests run one at a time ([decision 16][d16]).
+In WebKit on Linux the registration test is expected to fail, because of a [defect in the application][defect4]; on macOS it passes. The terminal marks it with ✘, but the summary and both reports count it as passed and show the reason. WebKit's tests run one at a time ([decision 16][d16]).
 
 ### Before the first test
 
@@ -239,7 +239,7 @@ The data stays in check because the application runs in a container that is thro
 Building the suite turned up twelve defects in Rolnopol 1.126.0, from a deleted user's money passing to the next registration to a timestamp frozen at server start. Each is described, with what was observed, in [docs/DEFECTS.md](docs/DEFECTS.md). Two of them shape the suite:
 
 - [Deleting a user hands their money to the next person who registers][defect1], which is why the tests leave their users in place ([Test data](#test-data)).
-- [Signing in through the form fails in WebKit on plain http][defect4], which makes the registration test an expected failure there ([decision 22][d22]).
+- [Signing in through the form over plain http fails in WebKit on Linux][defect4], which makes the registration test an expected failure there ([decision 22][d22]).
 
 ## Assumptions and limitations
 
@@ -248,7 +248,7 @@ Building the suite turned up twelve defects in Rolnopol 1.126.0, from a deleted 
 - **Users pile up** on a long-lived instance, a few per run ([defect 1][defect1]).
 - **The rate limiter itself is not tested**, because the suite's token skips it. That needs a test of its own.
 - **More workers do not make money tests faster.** Writes to money run one at a time inside the application, so beyond four workers raise the backend ceiling.
-- **WebKit:** the registration test is an expected failure there ([defect 4][defect4]), and WebKit's tests run one at a time because WebKit pages on Linux crash at random when several render at once. The likely cause is the graphics driver, which is not proven ([decision 16][d16]).
+- **WebKit:** on Linux the registration test is an expected failure ([defect 4][defect4]). WebKit's tests run one at a time on every system, because WebKit pages on Linux crash at random when several render at once. The likely cause is the graphics driver, which is not proven ([decision 16][d16]).
 - **The mocked test still needs the application running**, for the page's own files. The schemas of the two endpoints it mocks but never calls for real were written from recorded responses.
 - **The data is not varied.** The factories build valid, readable data; probing the application with awkward input is the job of dedicated tests.
 - **`npx playwright test` and editor plugins** start Playwright directly. They read `.env` and the environment, but not the three options of `npm test`.
@@ -301,4 +301,4 @@ The assignment asked for AI assistance. The project was built with Claude Code, 
 [d25]: docs/DECISIONS.md#25-the-suite-also-runs-in-the-official-playwright-container
 [d26]: docs/DECISIONS.md#26-github-actions
 [defect1]: docs/DEFECTS.md#1-deleting-a-user-hands-their-money-to-the-next-person-who-registers
-[defect4]: docs/DEFECTS.md#4-signing-in-through-the-form-fails-in-webkit-on-plain-http
+[defect4]: docs/DEFECTS.md#4-signing-in-through-the-form-over-plain-http-fails-in-webkit-on-linux

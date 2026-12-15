@@ -6,8 +6,8 @@ test(
   { tag: ['@ui', '@smoke'] },
   async ({ browserName, registerPage, loginPage, profilePage }) => {
     test.fail(
-      browserName === 'webkit',
-      'Known defect: Rolnopol marks its sign-in cookie as Secure on plain http, WebKit drops it and the sign-in never completes (docs/DECISIONS.md, decision 22)',
+      browserName === 'webkit' && process.platform === 'linux',
+      'Known defect: Rolnopol marks its sign-in cookie as Secure on plain http, WebKit on Linux drops it and the sign-in never completes (docs/DECISIONS.md, decision 22)',
     );
     const visitor = buildNewUser();
 

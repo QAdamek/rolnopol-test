@@ -2,20 +2,20 @@
 
 Found in Rolnopol 1.126.0 while building the suite, and reproduced against the running container unless the entry says otherwise. Rolnopol is made for practising testing and contains deliberate defects, so some of these are probably intended.
 
-| #   | Defect                                                                                                                                      | Found by                        | In the suite                    |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------- |
-| 1   | [Deleting a user hands their money to the next person who registers](#1-deleting-a-user-hands-their-money-to-the-next-person-who-registers) | calling the API                 | tests never delete their users  |
-| 2   | [Money can be transferred to a deleted user](#2-money-can-be-transferred-to-a-deleted-user)                                                 | calling the API                 | not covered                     |
-| 3   | [A deleted user's token keeps working](#3-a-deleted-users-token-keeps-working)                                                              | calling the API                 | not covered                     |
-| 4   | [Signing in through the form fails in WebKit on plain http](#4-signing-in-through-the-form-fails-in-webkit-on-plain-http)                   | the registration test in WebKit | an expected failure in WebKit   |
-| 5   | [One server error shows two identical error notifications](#5-one-server-error-shows-two-identical-error-notifications)                     | the mocked test                 | not covered                     |
-| 6   | [`aria-expanded` never changes on the collapsible form headers](#6-aria-expanded-never-changes-on-the-collapsible-form-headers)             | building the expense test       | not covered                     |
-| 7   | [`referenceId` has a different type on each side of a transfer](#7-referenceid-has-a-different-type-on-each-side-of-a-transfer)             | building the transfer test      | the schemas leave the field out |
-| 8   | [Misleading validation messages on transfers](#8-misleading-validation-messages-on-transfers)                                               | calling the API                 | not covered                     |
-| 9   | [The timestamp of a 429 response is frozen](#9-the-timestamp-of-a-429-response-is-frozen)                                                   | calling the API                 | not covered                     |
-| 10  | [An unknown transfer recipient is answered with 400](#10-an-unknown-transfer-recipient-is-answered-with-400)                                | calling the API                 | not covered                     |
-| 11  | [The startup log prints a broken admin address](#11-the-startup-log-prints-a-broken-admin-address)                                          | the application's log           | not covered                     |
-| 12  | [Frontend request timeouts are probably reported as network errors](#12-frontend-request-timeouts-are-probably-reported-as-network-errors)  | reading the source              | not covered                     |
+| #   | Defect                                                                                                                                          | Found by                        | In the suite                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------- |
+| 1   | [Deleting a user hands their money to the next person who registers](#1-deleting-a-user-hands-their-money-to-the-next-person-who-registers)     | calling the API                 | tests never delete their users         |
+| 2   | [Money can be transferred to a deleted user](#2-money-can-be-transferred-to-a-deleted-user)                                                     | calling the API                 | not covered                            |
+| 3   | [A deleted user's token keeps working](#3-a-deleted-users-token-keeps-working)                                                                  | calling the API                 | not covered                            |
+| 4   | [Signing in through the form over plain http fails in WebKit on Linux](#4-signing-in-through-the-form-over-plain-http-fails-in-webkit-on-linux) | the registration test in WebKit | an expected failure in WebKit on Linux |
+| 5   | [One server error shows two identical error notifications](#5-one-server-error-shows-two-identical-error-notifications)                         | the mocked test                 | not covered                            |
+| 6   | [`aria-expanded` never changes on the collapsible form headers](#6-aria-expanded-never-changes-on-the-collapsible-form-headers)                 | building the expense test       | not covered                            |
+| 7   | [`referenceId` has a different type on each side of a transfer](#7-referenceid-has-a-different-type-on-each-side-of-a-transfer)                 | building the transfer test      | the schemas leave the field out        |
+| 8   | [Misleading validation messages on transfers](#8-misleading-validation-messages-on-transfers)                                                   | calling the API                 | not covered                            |
+| 9   | [The timestamp of a 429 response is frozen](#9-the-timestamp-of-a-429-response-is-frozen)                                                       | calling the API                 | not covered                            |
+| 10  | [An unknown transfer recipient is answered with 400](#10-an-unknown-transfer-recipient-is-answered-with-400)                                    | calling the API                 | not covered                            |
+| 11  | [The startup log prints a broken admin address](#11-the-startup-log-prints-a-broken-admin-address)                                              | the application's log           | not covered                            |
+| 12  | [Frontend request timeouts are probably reported as network errors](#12-frontend-request-timeouts-are-probably-reported-as-network-errors)      | reading the source              | not covered                            |
 
 ## 1. Deleting a user hands their money to the next person who registers
 
@@ -33,11 +33,11 @@ The transfer checks that the recipient's financial account exists, not the recip
 
 Right after a user was deleted, `GET /api/v1/financial/account` with their token still answered 200 with the account, while the profile answered 404. Endpoints that do not load the user accept the token. The token was revoked only when someone else registered with the same ID.
 
-## 4. Signing in through the form fails in WebKit on plain http
+## 4. Signing in through the form over plain http fails in WebKit on Linux
 
-The frontend writes its sign-in cookie with the attribute `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure. Chromium and Firefox accept a Secure cookie on `http://localhost`, WebKit drops it, and the login page never moves on. The API login behind the form succeeds. On plain http under any name other than `localhost`, every browser drops the cookie.
+The frontend writes its sign-in cookie with the attribute `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure. Chromium, Firefox and WebKit on macOS accept a Secure cookie on `http://localhost`. WebKit on Linux drops it, and the login page never moves on. The API login behind the form succeeds. On plain http under any name other than `localhost`, every browser drops the cookie.
 
-In the suite: the registration test is marked as an expected failure in WebKit, so the run notices when the defect is fixed ([decision 22](DECISIONS.md#22-a-known-defect-in-the-application-is-marked-as-an-expected-failure)). The containerised run reaches the application as `localhost` for the same reason ([decision 25](DECISIONS.md#25-the-suite-also-runs-in-the-official-playwright-container)).
+In the suite: the registration test is marked as an expected failure in WebKit on Linux, which is the WebKit that CI and the containerised run use, so the run notices when the defect is fixed ([decision 22](DECISIONS.md#22-a-known-defect-in-the-application-is-marked-as-an-expected-failure)). The containerised run reaches the application as `localhost` for the same reason ([decision 25](DECISIONS.md#25-the-suite-also-runs-in-the-official-playwright-container)).
 
 ## 5. One server error shows two identical error notifications
 

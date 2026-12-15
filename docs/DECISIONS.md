@@ -274,13 +274,15 @@ Trade-off: if the frontend changes what it keeps after signing in, the fixture h
 
 **Status:** accepted
 
-The registration test signs in through the real form, and in WebKit that sign-in never completes. Rolnopol's frontend writes its sign-in cookie with the attribute `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure, and a Secure cookie is kept only in a secure context. Chromium and Firefox treat `http://localhost` as one; WebKit does not, drops the cookie, and the login page stays where it was. The API login behind the form succeeds.
+The registration test signs in through the real form, and in WebKit on Linux that sign-in never completes. Rolnopol's frontend writes its sign-in cookie with the attribute `secure=false`. Browsers read only the attribute's name, so the cookie is marked Secure, and a Secure cookie is kept only in a secure context. Chromium, Firefox and WebKit on macOS treat `http://localhost` as one. WebKit on Linux, the build the pipeline and the container use, does not: it drops the cookie, and the login page stays where it was. The API login behind the form succeeds.
 
-In WebKit the test is marked with `test.fail` and a reason that names the defect. It still runs every step. The report counts it as passed because it failed as declared, and shows the reason next to it. When Rolnopol fixes the cookie, the test passes in WebKit, Playwright reports it as "expected to fail, but passed", and the run fails until someone removes the marker.
+In WebKit on Linux the test is marked with `test.fail` and a reason that names the defect. It still runs every step. The report counts it as passed because it failed as declared, and shows the reason next to it. When Rolnopol fixes the cookie, the test passes there, Playwright reports it as "expected to fail, but passed", and the run fails until someone removes the marker.
+
+The marker first applied to WebKit on every system. A run on a Mac then reported "expected to fail, but passed": the macOS build of WebKit keeps the cookie. The marker therefore names the operating system as well as the engine. WebKit on Windows has not been tried; if it drops the cookie as well, the test fails there and the condition has to include Windows.
 
 Each alternative loses something. Skipping the test in WebKit would hide the defect and never notice the fix. Leaving it red would make every WebKit run fail for a reason everyone already knows, and a new failure would go unnoticed next to it. Setting the cookie from the test, or serving the application over HTTPS, would make the test pass around the defect instead of reporting it.
 
-Trade-off: in WebKit, any failure of this test counts as expected, not only this defect. Chromium and Firefox still run it in full, so only a regression that WebKit alone shows would be missed. The same defect breaks sign-in in every browser when the application is reached over plain http by a name other than `localhost`, for example from a container on a Docker network.
+Trade-off: in WebKit on Linux, any failure of this test counts as expected, not only this defect. Every other browser runs it in full, so only a regression that WebKit on Linux alone shows would be missed. The same defect breaks sign-in in every browser when the application is reached over plain http by a name other than `localhost`, for example from a container on a Docker network.
 
 ## 23. The mocked test replaces the API, not the frontend
 
@@ -357,7 +359,7 @@ The tests run on the runner itself, not in the container of decision 25, so that
 
 Those libraries come from Ubuntu's package mirror, and apt upgrades some packages the runner already has along with them, such as the compiler's runtime libraries. Installing the browsers normally takes one to two and a half minutes. Once the mirror served about 70 KB/s, and the step was still downloading after fifteen. The step therefore has a limit of its own, eight minutes, so a slow mirror fails the shard at that step instead of holding it until the job's limit. Running the failed jobs again, `gh run rerun <run-id> --failed`, is the remedy.
 
-In CI the suite runs in all three engines. Decision 16 leaves Firefox and WebKit out by default to keep a developer's run short; the pipeline keeps nobody waiting, and it is the one place where every change meets every engine. The registration test is expected to fail in WebKit (decision 22). WebKit's tests still run one at a time (decision 16): these machines have no GPU, so the crash may never show up there, but the limit costs little and keeps the cross-browser check from failing at random.
+In CI the suite runs in all three engines. Decision 16 leaves Firefox and WebKit out by default to keep a developer's run short; the pipeline keeps nobody waiting, and it is the one place where every change meets every engine. The registration test is expected to fail in WebKit there, as on any Linux machine (decision 22). WebKit's tests still run one at a time (decision 16): these machines have no GPU, so the crash may never show up there, but the limit costs little and keeps the cross-browser check from failing at random.
 
 As configured from the start, CI retries a failed test once and refuses a forgotten `test.only`. A shard writes a blob report instead of the HTML report, and the `github` reporter marks each failure on the run's summary page. When a step fails, the shard also uploads the application's log.
 
