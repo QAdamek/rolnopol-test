@@ -4,6 +4,15 @@ A test automation framework in Playwright and TypeScript for [Rolnopol](https://
 
 The suite is small on purpose. It shows how a framework for this application is built, and how it would grow, rather than covering the application. The reasoning behind every choice is in [docs/DECISIONS.md](docs/DECISIONS.md); this README links to it by number.
 
+## Contents
+
+- **Start here:** [The five tests](#the-five-tests) · [Quick start](#quick-start)
+- **Run the suite:** [Running the tests](#running-the-tests) · [Configuration](#configuration) · [Reports](#reports) · [In a container](#in-a-container) · [Continuous integration](#continuous-integration)
+- **How it is built:** [Project structure](#project-structure) · [Technologies and decisions](#technologies-and-decisions) · [Test data](#test-data)
+- **What it found, where it stops:** [Defects found in the application](#defects-found-in-the-application) · [Assumptions and limitations](#assumptions-and-limitations) · [Platforms](#platforms)
+- **Background:** [How AI was used](#how-ai-was-used) · [What would come next](#what-would-come-next)
+- **In depth:** [Decision log](docs/DECISIONS.md) · [Defects in detail](docs/DEFECTS.md)
+
 ## The five tests
 
 | Test                                                                                                        | Kind           | Business risk it covers                                           |
