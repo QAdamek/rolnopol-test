@@ -60,6 +60,9 @@ jobs:
         run: npm run app:up
       - name: Install the browsers
         run: npx playwright install --with-deps chromium firefox webkit
+        # Normally one to two and a half minutes. A slow Ubuntu mirror once held it for fifteen,
+        # so it fails on its own instead of using up the job's time (decision 26).
+        timeout-minutes: 8
       - name: Run the tests
         run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload the results for the report job
