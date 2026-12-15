@@ -35,6 +35,7 @@ export default defineConfig(
     'blob-report/',
     'allure-results/',
     'allure-report/',
+    'ci-reports/',
   ]),
 
   eslint.configs.recommended,
