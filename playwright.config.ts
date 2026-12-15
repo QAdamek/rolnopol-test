@@ -1,7 +1,7 @@
 import { defineConfig, devices, type Project, type ReporterDescription } from '@playwright/test';
 import os from 'node:os';
 import { ALLURE_RESULTS_DIR } from './src/allure-results';
-import { config, type BrowserName } from './src/config';
+import { browserLaunchOptions, config, type BrowserName } from './src/config';
 
 const DESKTOP_DEVICES: Record<BrowserName, string> = {
   chromium: 'Desktop Chrome',
@@ -13,7 +13,7 @@ const DESKTOP_DEVICES: Record<BrowserName, string> = {
 const uiProjects: Project[] = config.browsers.map((browser) => ({
   name: browser === 'chromium' ? 'ui' : `ui-${browser}`,
   testDir: './tests/ui',
-  use: { ...devices[DESKTOP_DEVICES[browser]] },
+  use: { ...devices[DESKTOP_DEVICES[browser]], launchOptions: browserLaunchOptions(browser) },
   // On Linux, WebKit pages crash at random when several of them render at once (decision 16).
   workers: browser === 'webkit' ? 1 : undefined,
 }));
